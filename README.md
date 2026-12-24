@@ -100,14 +100,14 @@ To sign in by code instead of by link, connect your own SMTP provider, then add 
 python3 -m http.server 5173
 ```
 
-Open <http://localhost:5173>. It uses the project in `js/config.js`. If those two values are blank, it uses a local Supabase, which needs Docker:
+Open <http://localhost:5173>. It uses the project in `js/config.js`, so what you log there is real. <http://127.0.0.1:5173> always uses a local test database instead (so does `localhost` while the two values are blank). That needs Docker:
 
 ```sh
 npx supabase@latest start
 npx supabase@latest db reset   # apply every migration to an empty local database
 ```
 
-On `localhost` with the local stack, the app signs you in as `OWNER_EMAIL` by itself. Signing out shows the sign-in page until you reload. At `127.0.0.1` you sign in by email as on the real site; those emails do not go out, so read them in the local mail viewer (<http://127.0.0.1:54324>).
+On `localhost` with blank values, the app signs you in as `OWNER_EMAIL` by itself. Signing out shows the sign-in page until you reload. At `127.0.0.1` you sign in by email as on the real site; those emails do not go out, so read them in the local mail viewer (<http://127.0.0.1:54324>).
 
 On localhost the service worker asks the network first, so an edit shows after one reload.
 

@@ -41,7 +41,11 @@ const server = createServer(async (req, res) => {
     if (req.headers.host.startsWith('app.localhost')) {
       if (path === '/sw.js') body = String(body).replace(/const CACHE_VERSION = .*/, `const CACHE_VERSION = '${site.release}';`);
       if (path === '/js/ui/views/setup.js' || path === '/js/ui/views/habits.js') body = `${body}\nglobalThis.viewRelease = '${site.release}';`;
-      if (path === '/js/config.js' && !site.blank) body = String(body).replace("PROJECT_URL = ''", `PROJECT_URL = '${API_URL}'`).replace("PROJECT_ANON_KEY = ''", `PROJECT_ANON_KEY = '${PUBLISHABLE_KEY}'`);
+      if (path === '/js/config.js') {
+        body = String(body)
+          .replace(/PROJECT_URL = '[^']*'/, `PROJECT_URL = '${site.blank ? '' : API_URL}'`)
+          .replace(/PROJECT_ANON_KEY = '[^']*'/, `PROJECT_ANON_KEY = '${site.blank ? '' : PUBLISHABLE_KEY}'`);
+      }
     }
     res.writeHead(200, { 'Content-Type': MIME[extname(path)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' }).end(body);
   } catch {
