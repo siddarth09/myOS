@@ -37,7 +37,8 @@ About 10 minutes, once, on a computer. Use a personal Google account, the same o
    - `https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly`
    - `https://www.googleapis.com/auth/googlehealth.sleep.readonly`
    - `https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly`
-5. Open [Audience](https://console.developers.google.com/auth/audience) and press **Publish app**, so the status reads **In production**. In **Testing**, Google ends the connection every 7 days. You do not need to submit the app for verification.
+   If the search finds nothing, paste the three addresses into **Manually add scopes** at the bottom of the panel and press **Add to table**.
+5. Open [Branding](https://console.cloud.google.com/auth/branding). Home page `https://siddarth09.github.io/myOS/`, privacy policy `https://siddarth09.github.io/myOS/privacy.html`, authorized domains `siddarth09.github.io` and `zolxaxrampjtcmowuxhf.supabase.co`, no logo. Save. Then open [Audience](https://console.developers.google.com/auth/audience) and press **Publish app**, so the status reads **In production**. In **Testing**, Google ends the connection every 7 days. You do not need to submit the app for verification.
 6. Open [Credentials](https://console.developers.google.com/apis/credentials), press **Create credentials > OAuth client ID** and choose **Web application**. Under **Authorized redirect URIs** add the address shown in Athlete OS (**Copy redirect URI**):
    `https://zolxaxrampjtcmowuxhf.supabase.co/functions/v1/health-sync/callback`
 7. In Athlete OS, open **Settings > Health connections > Set up Google Health**, paste the client ID and secret and press **Continue to Google**.

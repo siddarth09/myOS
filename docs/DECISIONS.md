@@ -41,3 +41,4 @@ Append-only log. Newest at the bottom.
 - **`verify_jwt` is off for `health-sync`** because Google's redirect carries no sign-in. The function checks the caller of every POST with the Auth server, and the redirect is tied to a single-use state that lasts 10 minutes.
 - **What wins on import:** Sid's edits and deletions, then Hevy, then Google. An import that repeats a hand-logged entry of the same day and kind is skipped.
 - **Imports do not tick habits**, and Google walks under 30 minutes are not workouts.
+- **`privacy.html` is a public page** because Google requires a privacy policy before an OAuth app can leave Testing. Update it when the app reads or shares something new. It is not part of the offline app.

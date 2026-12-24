@@ -28,7 +28,7 @@ jobs:
       - name: Collect the site files
         run: |
           mkdir _site
-          cp -r index.html offline.html manifest.webmanifest sw.js assets css js _site/
+          cp -r index.html offline.html privacy.html manifest.webmanifest sw.js assets css js _site/
           # A new cache name per release is what makes installed apps update.
           sed -i "s/^const CACHE_VERSION = .*/const CACHE_VERSION = '${GITHUB_SHA::12}';/" _site/sw.js
           grep -q "CACHE_VERSION = '${GITHUB_SHA::12}'" _site/sw.js
