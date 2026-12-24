@@ -107,6 +107,28 @@ function qualitySession(week, km) {
   };
 }
 
+/** Same session, different reminder, so a months-long plan is not one sentence repeated. */
+const BASE_TEXT = [
+  'Easy base run. Keep the effort low; the aim is regular running.',
+  'Easy base run. If you cannot talk in full sentences, slow down or walk for a minute.',
+  'Easy base run. Finish with 4 relaxed 15 s pick-ups if your legs feel good.',
+  'Easy base run. Short, quick steps and relaxed shoulders.',
+];
+const EASY_TEXT = [
+  'Easy run at a relaxed, conversational pace.',
+  'Easy run. Slower than you think you need; save the effort for Thursday.',
+  'Easy run on a flat route. Breathe through it, no watch-chasing.',
+];
+const LONG_TEXT = [
+  'Long run at a pace where you can talk in full sentences.',
+  'Long run. Start slower than feels natural and keep the effort even to the end.',
+  'Long run, all easy. Time on your feet matters more than pace.',
+];
+const pick = (list, week) => list[((week % list.length) + list.length) % list.length];
+/** Trek and race dates are both editable, so this has to hold whichever weeks the trek lands on. */
+const AWAY_FROM_WEEK = 11;
+const AWAY = 'If you are away on your trek this week, the walking replaces these runs. Do not make them up later.';
+
 const SUNDAY_HIKE = 'If your trek plan has a hike today, do the hike instead of this.';
 
 /** What to do on one day before race week. */
@@ -117,12 +139,13 @@ function trainingDay(day, week, load, mode) {
   const { longKm, volumeKm, cutback, taper } = load;
 
   if (slot === 'long') {
-    const notes = ['Long run at a pace where you can talk in full sentences.'];
+    const notes = [pick(LONG_TEXT, week)];
     if (longKm >= 14) notes.push('Take water and practise your race-day fuel.');
     if (cutback) notes.push('Shorter on purpose this week so the training can sink in.');
     if (taper) notes.push('Taper: finish feeling you could do more.');
     if (week === PEAK_WEEK && mode === 'full') notes.push('This is the longest run of the plan.');
     if (mode === 'finish_safely') notes.push('Run 4 min, walk 1 min is a good way to cover it.');
+    if (week >= AWAY_FROM_WEEK) notes.push(AWAY);
     return { kind: 'long', targetKm: longKm, description: notes.join(' ') };
   }
   // A light Sunday on cutback weeks: no running, so the remaining distance moves to Tuesday and Thursday.
@@ -135,8 +158,8 @@ function trainingDay(day, week, load, mode) {
     return { kind: 'easy', targetKm: share(0.28), description: `Recovery run, very easy after yesterday. ${SUNDAY_HIKE}` };
   }
   if (slot === 'quality' && !baseWeek && mode !== 'finish_safely') return qualitySession(week, share(0.36));
-  const base = baseWeek ? 'Easy base run. Keep the effort low; the aim is regular running.' : 'Easy run at a relaxed, conversational pace.';
-  return { kind: 'easy', targetKm: share(0.36), description: base };
+  const easyText = mode === 'finish_safely' ? EASY_TEXT[0] : pick(baseWeek ? BASE_TEXT : EASY_TEXT, week);
+  return { kind: 'easy', targetKm: share(0.36), description: easyText };
 }
 
 /** Race week counts down to the race whatever weekday it falls on. */
@@ -153,16 +176,6 @@ function raceWeekDay(daysToRace, easyKm, mode, units) {
   }
   const eve = daysToRace === 1 ? 'Rest. Lay out your kit, eat what you know, go to bed early.' : 'Rest. Fitness is done; arrive fresh.';
   return { kind: 'rest', targetKm: null, description: eve };
-}
-
-/**
- * The default trek (from Oct 15) overlaps this plan's last weeks. The trek plan stops at the trailhead,
- * so the advice for those days has to live here.
- */
-function trekNote(iso, kind) {
-  const monthDay = iso.slice(5);
-  if (kind === 'rest' || monthDay < '10-15' || monthDay > '11-05') return '';
-  return ' If you are on the Everest Base Camp trek today, the day\'s walk replaces this run. Do not make it up later.';
 }
 
 /**
@@ -202,7 +215,7 @@ export function generateHalfPlan({ raceDate, startDate, baseWeeklyKm, longRunKm,
     sessions.push({
       date, weekNo, kind: day.kind, targetKm: day.targetKm,
       targetPaceSPerKm: racePace && PACE_FACTOR[day.kind] ? Math.round(racePace * PACE_FACTOR[day.kind]) : null,
-      description: day.description + trekNote(date, day.kind),
+      description: day.description,
     });
   }
   return { sessions, mode, weeks };

@@ -32,7 +32,7 @@ begin
   end if;
 
   -- Which goals are gated is data (CLAUDE.md 1).
-  if exists (select 1 from public.goals where user_id = new.user_id and key = v_goal and not gated_by_offer) then
+  if exists (select 1 from public.goals where user_id = new.user_id and key = v_goal and not gated_by_offer and deleted_at is null) then
     return new;
   end if;
 
@@ -70,7 +70,8 @@ language sql immutable set search_path = '' as $$
   end;
 $$;
 
--- Makes the status of every gated goal follow the gate. Done goals are never changed.
+-- Makes the status of every gated goal follow the gate. Opening wakes sealed goals only, so a goal paused
+-- while the gate was already open stays paused. Sealing covers paused ones too. Done goals never change.
 create function private.sync_goals_to_gate(p_at timestamptz) returns void
 language plpgsql set search_path = '' as $$
 declare
@@ -80,7 +81,8 @@ begin
   set status = v_status,
       unlocked_at = case when v_status = 'active' then p_at else unlocked_at end,
       edited_at = greatest(edited_at, p_at)
-  where user_id = auth.uid() and gated_by_offer and deleted_at is null and status not in ('done', v_status);
+  where user_id = auth.uid() and gated_by_offer and deleted_at is null
+    and status = any (case when v_status = 'active' then array['sealed'] else array['active', 'paused'] end);
 end $$;
 
 -- Common start of the gate RPCs: who is calling, one gate change at a time, and when the user made

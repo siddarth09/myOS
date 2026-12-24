@@ -146,6 +146,11 @@ async function askClaude(apiKey: string, block: unknown): Promise<unknown> {
     if (res.status === 429 || res.status >= 500) {
       throw new HttpError(503, 'ai_busy', 'AI extraction is busy. Try again in a minute, or fill in the fields yourself.');
     }
+    if (res.status === 400 && /retention/i.test(body?.error?.message ?? '')) {
+      // Claude Opus 5.6 needs 30-day data retention, so an organization with zero retention gets a 400.
+      throw new HttpError(502, 'ai_retention',
+        'Your Anthropic organization keeps no data, and this model needs 30-day retention. Fill in the fields yourself.');
+    }
     throw new HttpError(502, 'ai_error', 'AI extraction could not read this file. Fill in the fields yourself.');
   }
   if (body?.stop_reason !== 'end_turn') {

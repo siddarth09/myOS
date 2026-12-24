@@ -125,9 +125,17 @@ test('paces come from the goal time, or stay null', () => {
   assert.ok(pace('intervals') < pace('tempo') && pace('tempo') < pace('race') && pace('race') < pace('long') && pace('long') < pace('easy'));
 });
 
-test('sessions that fall in the usual trek dates say what to do on the trek', () => {
-  const note = (date) => plan(16).sessions.find((s) => s.date === date).description.includes('Everest Base Camp trek');
-  assert.equal(note('2027-10-16'), true);
-  assert.equal(note('2027-09-18'), false);
-  assert.equal(note(RACE), false);
+test('trek advice never assumes trek dates, and late long runs carry it', () => {
+  for (const raceDate of [RACE, '2027-05-02', '2028-11-05']) {
+    const { sessions } = generateHalfPlan({ raceDate, startDate: addDays(raceDate, -111), baseWeeklyKm: 15, longRunKm: 8 });
+    for (const s of sessions) {
+      assert.doesNotMatch(s.description, /Everest|today, the day's walk/, s.date);
+      assert.equal(/If you are away on your trek this week/.test(s.description), s.kind === 'long' && s.weekNo >= 11, s.date);
+    }
+  }
+});
+
+test('a long base does not repeat one sentence', () => {
+  const base = plan(40).sessions.filter((s) => s.kind === 'easy' && s.weekNo <= 0 && weekday(s.date) === 2);
+  base.slice(1).forEach((s, i) => assert.notEqual(s.description, base[i].description, s.date));
 });

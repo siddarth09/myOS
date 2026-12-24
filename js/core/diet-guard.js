@@ -3,7 +3,7 @@
 export const FORBIDDEN = [
   'chicken', 'beef', 'mutton', 'lamb', 'goat', 'pork', 'bacon', 'ham', 'veal', 'venison', 'turkey', 'duck',
   'sausage', 'pepperoni', 'salami', 'prosciutto', 'keema', 'kheema', 'kozhi', 'koli', 'gosht', 'murgh',
-  'steak', 'meatball',
+  'steak', 'meatball', 'chorizo', 'pancetta', 'brisket', 'pastrami', 'kielbasa', 'bison', 'quail', 'poultry',
 ];
 
 const WORDS = FORBIDDEN.join('|');

@@ -116,3 +116,28 @@ test('short lead times', () => {
     assert.deepEqual(generateEbcPlan({ trekStart: TREK, startDate }), { sessions: [], mode: 'finish_safely', weeks: 0 });
   }
 });
+
+test('the half plan\'s cutback weeks are the trek plan\'s easier weeks', () => {
+  for (const trekStart of [TREK, '2027-11-15']) {
+    const halfSessions = half('2027-02-01');
+    const { sessions } = generateEbcPlan({ trekStart, startDate: '2027-02-01', halfSessions });
+    const cutback = new Set(halfSessions.filter((s) => s.kind === 'cross').map((s) => startOfWeek(s.date)));
+    const loaded = (monday) => ofKind(sessions, ...LOADED).filter((s) => startOfWeek(s.date) === monday)
+      .reduce((sum, s) => sum + s.target.minutes, 0);
+    const checked = [...cutback].filter((m) => addDays(m, 28) < '2027-10-04' && loaded(m) && addDays(m, 27) < addDays(trekStart, -14));
+    assert.ok(checked.length >= 6);
+    for (const m of checked) assert.ok(loaded(m) < loaded(addDays(m, 7)), `week of ${m} is lighter than the next`);
+  }
+});
+
+test('a trek soon after the race: light stairs before it, easy walking after it', () => {
+  const { sessions } = generateEbcPlan({ trekStart: '2027-11-15', startDate: '2027-02-01', halfSessions: half('2027-02-01') });
+  const from = (a, b) => sessions.filter((s) => s.date >= a && s.date <= b);
+  assert.ok(from('2027-10-24', '2027-11-07').every((s) => s.kind !== 'stairs' || s.target.pack_kg === 0));
+  assert.ok(from('2027-11-08', '2027-11-14').some((s) => s.kind === 'cardio_base'));
+});
+
+test('directions fit the day: route 716 has no Sunday service', () => {
+  const { sessions } = generateEbcPlan({ trekStart: TREK, startDate: '2027-05-03' });
+  for (const s of ofKind(sessions, ...LONG_TREK)) assert.equal(/716/.test(s.description), weekday(s.date) !== 0, s.date);
+});

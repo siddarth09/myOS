@@ -35,7 +35,9 @@ update public.goals set gated_by_offer = false where key = 'half_marathon';
 savepoint ungated;
 select test.eq(test.changed(sql), 1::bigint, 'a goal that is not gated accepts ' || name) from gated where name = 'runs';
 rollback to ungated;
-update public.goals set gated_by_offer = true where key = 'half_marathon';
+update public.goals set deleted_at = now() where key = 'half_marathon';
+select test.fails(sql, 'P0001', 'a deleted goal row does not open its gate', 'GATE_SEALED') from gated where name = 'runs';
+update public.goals set gated_by_offer = true, deleted_at = null where key = 'half_marathon';
 
 -- Manual unlock.
 savepoint manual;
@@ -72,6 +74,12 @@ select public.confirm_offer(j, '30000000-0000-4000-8000-000000000001') from offe
 select test.eq((select count(*)::int from public.gate_events) + (select count(*)::int from public.application_events) + (select count(*)::int from public.offers), 3, 'a repeated confirm adds nothing');
 select test.eq(status, 'paused', 'a repeated confirm changes no goal') from public.goals where key = 'bike';
 select test.eq(test.changed(sql), 1::bigint, 'offer: ' || name || ' accepted') from gated;
+
+savepoint paused;
+select public.set_manual_unlock(true);
+select public.confirm_offer(j || '{"id":"40000000-0000-4000-8000-000000000009"}') from offer;
+select test.eq(status, 'paused', 'manual unlock or a second offer does not wake a paused goal') from public.goals where key = 'bike';
+rollback to paused;
 
 -- Revoke.
 select public.revoke_offer('40000000-0000-4000-8000-000000000001');

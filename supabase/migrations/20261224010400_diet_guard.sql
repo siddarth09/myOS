@@ -5,7 +5,7 @@ create function private.has_forbidden_food(p_text text) returns boolean
 language sql immutable set search_path = '' as $$
   with list(words) as (
     values ('(chicken|beef|mutton|lamb|goat|pork|bacon|ham|veal|venison|turkey|duck|sausage|pepperoni|salami'
-      || '|prosciutto|keema|kheema|kozhi|koli|gosht|murgh|steak|meatball)(s|es)?')
+      || '|prosciutto|keema|kheema|kozhi|koli|gosht|murgh|steak|meatball|chorizo|pancetta|brisket|pastrami|kielbasa|bison|quail|poultry)(s|es)?')
   )
   select regexp_replace(
     -- Curly apostrophes come from phone keyboards.

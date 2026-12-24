@@ -7,11 +7,15 @@ const hours = (minutes) => {
   return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ');
 };
 
-// The bus to the Blue Hills is unreliable to plan around on Sundays, so Sundays go to the Fells by subway.
+// The MBTA lists route 716 for weekdays and Saturdays only, so Sunday hikes go to the Fells by subway.
 const BLUE_HILLS = 'Blue Hills: Red Line to Ashmont, trolley to Mattapan, then the 716 bus toward Canton (check the timetable both ways).';
-const FELLS = 'Middlesex Fells: Orange Line to Oak Grove, then walk west to the Rock Circuit Trail.';
-const place = (date) => (weekday(date) === 0 ? FELLS : BLUE_HILLS);
-const TREADMILL = 'Bad weather: treadmill at 10–15% incline with the same pack.';
+const FELLS = 'Middlesex Fells: Orange Line to Oak Grove, then walk about 15 min west to the reservation and pick up the Rock Circuit Trail.';
+/** The Rock Circuit is a bit over 4 miles, so longer hikes need more than one lap. */
+const LONG_HIKE_MIN = 150;
+const place = (date, minutes) => (weekday(date) === 0
+  ? FELLS + (minutes > LONG_HIKE_MIN ? ' One lap is about 4 miles; repeat it or add other trails to fill the time.' : '')
+  : BLUE_HILLS);
+const TREADMILL = 'Bad weather: treadmill at 10–15% incline with the same pack, 90 min at most.';
 
 const CARDIO = [
   'Brisk walk, bike or easy jog. You should be able to talk the whole time.',
@@ -50,17 +54,17 @@ export function describe(tag, { target, week, date, withHalf, easier, phase }) {
     case 'shortStairs':
       return `Short stair climb, no pack, about ${target.floors} floors. Just keep the legs awake.`;
     case 'hike':
-      return `Hike ${load}, in your trek boots. ${place(date)} ${TREADMILL}${lighter}`;
+      return `Hike ${load}, in your trek boots. ${place(date, target.minutes)} ${TREADMILL}${lighter}`;
     case 'raceTaperHike':
-      return `Short hike, ${load}, because your half marathon is close. ${place(date)} Skip it if your legs feel heavy.`;
+      return `Short hike, ${load}, because your half marathon is close. ${place(date, target.minutes)} Skip it if your legs feel heavy.`;
     case 'pairFirst':
-      return `Back-to-back, day 1: hike ${load}. ${place(date)} Eat and sleep well tonight; you go again tomorrow.`;
+      return `Back-to-back, day 1: hike ${load}. ${place(date, target.minutes)} Eat and sleep well tonight; you go again tomorrow.`;
     case 'pairSecond':
-      return `Back-to-back, day 2: hike ${load} on tired legs. ${place(date)} Slow is right.`;
+      return `Back-to-back, day 2: hike ${load} on tired legs. ${place(date, target.minutes)} Slow is right.`;
     case 'pairAfterRun':
-      return `Back-to-back, day 2: yesterday's long run was day 1. Hike ${load}, slowly. ${place(date)} Cut it short if anything hurts.`;
+      return `Back-to-back, day 2: yesterday's long run was day 1. Hike ${load}, slowly. ${place(date, target.minutes)} Cut it short if anything hurts.`;
     case 'pairBeforeRun':
-      return `Back-to-back, day 1: tomorrow's long run is day 2. Hike ${load}, easy effort. ${place(date)}`;
+      return `Back-to-back, day 1: tomorrow's long run is day 2. Hike ${load}, easy effort. ${place(date, target.minutes)}`;
     case 'walk':
       return 'Taper: easy walk in your trek boots, no pack. Check for hot spots on your feet.';
     case 'recoveryWalk':

@@ -7,7 +7,7 @@ const AMOUNT = new RegExp(
 const SYMBOLS = { $: 'USD', '£': 'GBP', '€': 'EUR', '₹': 'INR' };
 const NAMES = { US: 'USD', CA: 'CAD', C: 'CAD', A: 'AUD', RS: 'INR', 'RS.': 'INR', DOLLARS: 'USD', POUNDS: 'GBP', EUROS: 'EUR', RUPEES: 'INR' };
 
-const BASE = /(?:annual|annualized|yearly|monthly|hourly|starting|gross|base|basic)(?: \w+)? (?:salary|pay|rate|wage|compensation)|\bsalary\b|\bbase\b|\bbasic\b|rate of pay|hourly rate|\bwages?\b/gi;
+const BASE = /(?:annual|annualized|yearly|monthly|hourly|starting|gross|base|basic)(?: \w+)? (?:salary|pay|rate|wage|compensation)|\bsalary\b|\bbase\b|\bbasic\b|rate of pay|hourly rate|\bwages?\b|\bannuali[sz]ed\b/gi;
 const WEAK_BASE = /compensation|\bpaid\b|\bpay\b|\bearn\b|\bCTC\b|remuneration|package/gi;
 const NOT_BASE = /bonus|sign(?:ing)?-?(?: |-)?on\b|signing|equity|\bRSUs?\b|restricted stock|\bstock\b|\bshares?\b|options?\b|relocation|stipend|allowance|reimburs\w*|insurance|401\(?k\)?|pension|benefits?\b|severance|incentive|commission|grant|valued at|instal+ments?|per pay period|deduct\w*|total (?:target |annual )?(?:compensation|cash)|OTE\b|budget|up to/gi;
 const NOT_BASE_AFTER = /^,? ?(?:\(?(?:gross|USD)\)? )?(?:(?:one-time|annual|target|cash|performance) )*(?:sign|bonus|relocation|in (?:equity|RSUs?|stock|restricted)|of (?:equity|RSUs?|stock|restricted)|worth of|equity|stipend|allowance|per pay period|semi-?monthly|bi-?weekly|every two weeks|life)/i;
@@ -17,6 +17,7 @@ const PERIODS = [
   ['hour', /(?:per|an|each|\/) ?(?:hour|hr)\b|\bhourly\b/i],
   ['month', /(?:per|each|every|\/|\ba) ?(?:month|mo)\b|(?<!semi-?|bi-?|semi |bi )\bmonthly\b|\bp\.?m\b/i],
 ];
+const PER_CHEQUE = /\b(?:bi-?weekly|semi-?monthly|weekly|fortnightly)\b/i;
 /** How the salary is paid out says nothing about what period it is quoted for. */
 const PAYOUT = /(?:paid|payable|payments?|instal+ments?|disbursed)[^.;$£€₹]{0,40}?(?:semi-?|bi-?)?(?:month(?:ly)?|weekly)\b/gi;
 
@@ -56,12 +57,15 @@ function readCandidates(text) {
     if (NOT_BASE_AFTER.test(after)) score = -1;
     else if (other > base) score = -1;
     else if (base >= 0) score = 3;
-    else if (/^,? ?(?:(?:\w+ )?(?:base|salary)|annuali[sz]ed)\b/i.test(after)) score = 3;
+    else if (/^,? ?(?:(?:\w+ )?(?:base|salary)|(?:on an? )?annuali[sz]ed)\b/i.test(after)) score = 3;
     else if (last(before, WEAK_BASE) >= 0) score = 2;
     else score = 0;
     const period = periodNear(before, `${scale ?? ''} ${after}`);
     if (score === 0 && period) score = 1;
     const value = toNumber(digits, scale);
+    // $5,576.92 bi-weekly has no annual, monthly or hourly reading, so it is not offered as one.
+    const own = after.replace(/\(?annuali[sz]ed (?:to|at)\b.*/i, '');
+    if (value < 20000 && PER_CHEQUE.test(before.replace(PAYOUT, ' ')) && !PERIODS.some(([, pattern]) => pattern.test(own))) score = -1;
     const rangeWithNext = /^ ?(?:-|–|—|to) ?$/.test(text.slice(end, matches[i + 1]?.index ?? end));
     return { value, currency, currencyConfidence: named || symbol !== '$' ? 0.95 : 0.85, score, period, rangeWithNext };
   }).filter((c) => c.value > 0);

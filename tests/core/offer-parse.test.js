@@ -151,3 +151,33 @@ test('empty or unrelated text', () => {
     for (const f of Object.values(parseOffer(text))) assert.deepEqual(f, { value: null, confidence: 0 });
   }
 });
+
+test('adversarial letters', () => {
+  const known = [...knownCompanies, 'Sanctuary AI', 'Tesla'];
+  const get = (text) => values(parseOffer(text, { knownCompanies: known }));
+  const pay = (text) => { const v = get(text); return [v.salaryAmount, v.salaryPeriod]; };
+
+  assert.deepEqual(pay('Your bi-weekly base pay will be $5,576.92 (annualized to $145,000.00).'), [145000, 'year']);
+  assert.deepEqual(pay('You will be paid $12,083.33 per month, equivalent to $145,000.00 on an annualized basis.'), [145000, 'year']);
+  assert.deepEqual(pay('Your bi-weekly base pay will be $5,576.92.'), [null, null], 'a pay cheque is not a yearly salary');
+  assert.deepEqual(pay('A sign-on bonus of $30,000 is payable within 30 days. Your base salary will be $145,000.00 per annum.'), [145000, 'year']);
+
+  const expiry = get('If you accept this offer by March 26, 2027, your employment will begin on or about June 1, 2027.');
+  assert.deepEqual([expiry.company, expiry.startDate], [null, '2027-06-01'], 'a date is not a company');
+  assert.equal(get('Please respond no later than March 26, 2027. June 1, 2027 is the proposed start date.').startDate, '2027-06-01');
+
+  const sender = get('Hi Sid, I work as a Senior Engineering Manager at Agility Robotics. As the Hiring Manager, I am excited for you to join as a Controls Engineer.');
+  assert.deepEqual([sender.company, sender.role], ['Agility Robotics', 'Controls Engineer']);
+  assert.equal(get("We're pleased to offer you full-time employment at Tesla as Mechanical Design Engineer.").role, 'Mechanical Design Engineer');
+  assert.equal(get('SANCTUARY AI\nVancouver, BC\nWe are pleased to offer you the role of Controls Engineer.').company, 'Sanctuary AI');
+
+  const uk = get(`Private and confidential
+14 April 2027
+I am delighted to offer you the post of Robotics Engineer with SKL Robotics Limited (trading as "Humanoid") (the "Company").
+Start date: 1 June 2027
+Salary: £65,000 per annum gross, paid monthly on the 28th.
+Please confirm acceptance by 28 April 2027.
+Yours sincerely
+Founder & CEO`);
+  assert.deepEqual(Object.values(uk), ['Humanoid', 'Robotics Engineer', '2027-06-01', 65000, 'year', 'GBP']);
+});

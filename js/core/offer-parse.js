@@ -25,8 +25,9 @@ export function normalise(text) {
 const NAME_WORD = '(?!\\w+:)(?:[A-Z0-9][\\w&\'-]*(?:\\.[A-Za-z]{2,})?|&)';
 const NAME = `(${NAME_WORD}(?: ${NAME_WORD}){0,4})`;
 const LEGAL = /,? (?:Inc|Incorporated|LLC|L\.L\.C|Ltd|Limited|Corp|Corporation|GmbH|PLC|Plc|plc|Pvt|Private|Co|AS|AB|BV)\b\.?/g;
-const NOT_A_NAME = /^(?:we|i|you|your|our|the|this|it|company|employer|position|role|dear|offer|congratulations|human resources|hr|sincerely|on|in|at|as)$/i;
+const NOT_A_NAME = /^(?:(?:january|february|march|april|may|june|july|august|september|october|november|december)(?: \d.*)?|we|i|you|your|our|the|this|it|company|employer|position|role|dear|offer|congratulations|human resources|hr|sincerely|on|in|at|as)$/i;
 const COMPANY_PATTERNS = [
+  [new RegExp(`(?:[Tt]rading as|[Dd]oing business as|[Dd]\\/?[Bb]\\/?[Aa]|[Tt]\\/[Aa]) "?${NAME}`, 'g'), 0.97],
   [new RegExp(`${NAME}(?:,? (?:Inc|LLC|Ltd|Limited|Corp|GmbH|PLC)\\.?)?,? \\((?:the |hereinafter )*"?(?:the )?"?(?:Company|Employer)`, 'g'), 0.95],
   [new RegExp(`[Oo]n behalf of ${NAME}`, 'g'), 0.92],
   [new RegExp(`${NAME}(?:,? (?:Inc|LLC|Ltd|Limited|Corp|GmbH|PLC)\\.?)?,? (?:is|are) (?:very |truly |absolutely )?(?:pleased|delighted|excited|thrilled|happy|proud)`, 'g'), 0.92],
@@ -66,7 +67,8 @@ function findCompany(text, knownCompanies) {
   }
   for (const [k, name] of known) {
     // Case matters: "humanoid robots" is a phrase, "Humanoid" may be the company.
-    const mentions = text.match(new RegExp(`(?<![\\w-])${escape(name)}(?![\\w-])(?! ${TITLE_WORD}\\b)`, 'g'))?.length ?? 0;
+    // A letterhead may set the whole name in capitals.
+    const mentions = text.match(new RegExp(`(?<![\\w-])(?:${escape(name)}|${escape(name.toUpperCase())})(?![\\w-])(?! ${TITLE_WORD}\\b)`, 'g'))?.length ?? 0;
     if (mentions && !scores.has(k)) add(name, mentions > 1 ? 0.55 : 0.4);
   }
   const legal = new RegExp(`${NAME},? (?:Inc\\.|LLC|Ltd|Limited|GmbH|Corp\\.|PLC)`).exec(text);
@@ -86,10 +88,14 @@ const ROLE_WORD = `(?!${LABEL}|\\w+:)(?:[SJ]r\\.|[A-Z][\\w+#/.'-]*[\\w+#]|[A-Z]|
 const ROLE = `(${ROLE_WORD}(?:(?:,? | - | – | / )(?:(?:of|and|for|in) )?${ROLE_WORD}){0,8}(?: \\([A-Z][\\w ]{0,20}\\))?)`;
 const ROLE_NOUN = /\b(?:engineer|scientist|developer|researcher|technician|manager|lead|specialist|architect|roboticist|analyst|designer|fellow|associate|director|staff|intern)\b/i;
 const ROLE_PATTERNS = [
-  [new RegExp(`(?:[Pp]osition|[Rr]ole|(?:[Jj]ob )?[Tt]itle)(?: (?:of|as|is|will be)|:) (?:an? |the |our )?"?${ROLE}`, 'g'), 0.92],
+  [new RegExp(`(?:[Pp]osition|[Pp]ost|[Rr]ole|(?:[Jj]ob )?[Tt]itle)(?: (?:of|as|is|will be)|:) (?:an? |the |our )?"?${ROLE}`, 'g'), 0.92],
   [new RegExp(`(?:offer(?:ing)? you|you|for|in|to) (?:the|our) (?:full-time |part-time |exempt |permanent )*"?${ROLE}"? (?:position|role)`, 'g'), 0.9],
   [new RegExp(`\\b[Aa]s (?:an?|our|the|its) (?:full-time |permanent |new |next )*"?${ROLE}`, 'g'), 0.85],
+  [new RegExp(`(?:[Ee]mployment|[Oo]ffer|[Jj]oin)\\b[^.;:]{0,60}? as ${ROLE}`, 'g'), 0.75],
 ];
+/** The sender describing themselves or the manager: "I work as a Senior Engineering Manager", "As the Hiring Manager, I am". */
+const SENDER_BEFORE = /\b(?:I|I am|I'm|my role|my position|who|reports? to|reporting to)(?: \w+){0,3} ?$/i;
+const SENDER_AFTER = /^"?[^.;:]{0,60}?, (?:I|we)\b/;
 const LOWERCASE_ROLE = /(?:position|role|job|employment|you) (?:of|as) (?:an? |the |our )?((?:[a-z][a-z/-]* ){0,5}(?:engineer|scientist|developer|researcher|technician|roboticist|architect|manager))\b/i;
 
 function findRole(text, company) {
@@ -98,6 +104,9 @@ function findRole(text, company) {
     for (const match of text.matchAll(pattern)) {
       let value = match[1].replace(/[ ,.&/–-]+$/, '');
       if (company) value = value.replace(new RegExp(`,? (?:at )?${escape(company)}$`), '');
+      const sender = SENDER_BEFORE.test(text.slice(Math.max(0, match.index - 40), match.index))
+        || (/^as /i.test(match[0]) && SENDER_AFTER.test(text.slice(match.index + match[0].length)));
+      if (sender) continue;
       const score = confidence - (ROLE_NOUN.test(value) ? 0 : 0.45);
       if (value.length > 2 && score > best.confidence) best = { value, confidence: score };
     }
@@ -156,7 +165,7 @@ function findStartDate(text, currency) {
     const other = lastIndex(before, OTHER_DATE_WORDS);
     let confidence = 0;
     if (start >= 0 && start >= other) confidence = /start|join|first|commenc|begin/i.test(before.slice(start)) ? 0.93 : 0.65;
-    else if (other < 0 && /^,? ?(?:is|as|will be) your (?:first|start)/i.test(after)) confidence = 0.85;
+    else if (other < 0 && /^,? ?(?:is|as|will be) (?:your|the|our) (?:\w+ )?(?:first day|start)/i.test(after)) confidence = 0.85;
     if (confidence) found.push({ iso: date.iso, confidence: confidence - date.penalty });
   }
   found.sort((a, b) => b.confidence - a.confidence);

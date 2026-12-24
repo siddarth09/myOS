@@ -2,7 +2,7 @@
 select test.login('a');
 select test.fails(format('insert into public.quick_meals (name) values (%L)', n), 'P0001', 'diet refuses ' || n, 'DIET_FORBIDDEN')
 from unnest(array['Chicken curry', 'BEEF', 'mutton biryani', 'lamb chops', 'goat curry', 'pork', 'bacon', 'ham sandwich', 'veal', 'venison',
-  'turkey wrap', 'duck', 'sausages', 'pepperoni pizza', 'salami', 'prosciutto', 'keema pav', 'kheema', 'kozhi', 'koli', 'gosht',
+  'turkey wrap', 'duck', 'sausages', 'pepperoni pizza', 'salami', 'prosciutto', 'keema pav', 'kheema', 'kozhi', 'koli', 'gosht', 'chorizo tacos', 'pancetta', 'brisket',
   'murgh makhani', 'steak', 'meatballs', 'hams', 'egg/ham', 'goat cheese and ham', 'vegan bowl with chicken',
   'vegan goat cheese chicken', 'tuna steak and beef steak']) n;
 select test.fails($$insert into public.quick_meals (name, ingredients) values ('Wrap', '{roti,"Grilled Chicken"}')$$, 'P0001', 'diet checks ingredients', 'DIET_FORBIDDEN');

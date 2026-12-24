@@ -4,7 +4,7 @@
  * Calendar weeks (Monday–Sunday), numbered 1.. from the week that contains startDate.
  * When the half-marathon plan is running in the same week, its runs count as this plan's cardio,
  * Monday stays free in both plans, and the weekend is shared: the long run keeps its day and the hike
- * takes the other one.
+ * takes the other one. The half plan's cutback weeks are also this plan's easier weeks, so load really drops.
  */
 import { addDays, diffDays, isValidIso, startOfWeek, weekday } from '../util/dates.js';
 import { describe } from './plan-ebc-text.js';
@@ -151,6 +151,7 @@ export function generateEbcPlan({ trekStart, startDate, halfSessions = [] }) {
     const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
     const withHalf = days.filter(runOn).length >= 2;
     const shape = weekShape(index, lengths);
+    if (withHalf && crossDays.size && shape.phase !== 'taper') shape.easier = days.some((d) => crossDays.has(d));
     const { weekend, ...template } = weekTemplate(
       shape, weekTargets(shape, { withHalf, short: mode === 'finish_safely' }), { withHalf });
     Object.assign(template, placeWeekend(weekend, days[5], runOn));
@@ -178,13 +179,15 @@ function applyDayRules(planned, { date, run, previous, runBefore, window, trekSt
   const isLegWork = planned.kind === 'stairs' || planned.kind === 'strength';
   if (window === 'before') return null;
   if (window === 'after') {
-    return isHike && !run && !LONG_RUN_KINDS.includes(runBefore)
+    const walkable = isHike || planned.kind === 'cardio_base';
+    return walkable && !run && !LONG_RUN_KINDS.includes(runBefore)
       ? { kind: 'cardio_base', tag: 'recoveryWalk', target: { minutes: 45 } } : null;
   }
   if (isHike && LONG_RUN_KINDS.includes(run)) return null;
   const afterLongDay = LONG_TREK_KINDS.includes(previous?.kind) || LONG_RUN_KINDS.includes(runBefore);
   if (isLegWork && (afterLongDay || HARD_RUN_KINDS.includes(run))) return null;
   if (planned.kind === 'cardio_base' && run) return null;
+  if (window === 'taper' && planned.kind === 'stairs') return { kind: 'stairs', tag: 'shortStairs', target: { minutes: 20, pack_kg: 0, floors: 25 } };
   if (window === 'taper' && isHike) return { kind: 'weighted_hike', tag: 'raceTaperHike', target: { minutes: 90, pack_kg: 5 } };
   return planned;
 }
