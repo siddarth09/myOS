@@ -103,7 +103,7 @@ const normalizeOption = (o) => (o !== null && typeof o === 'object' ? o : { valu
  */
 export function field(spec) {
   const { label, name, type = 'text', value, required, options = [], hint, inputmode, min, max, step, placeholder, rows = 3,
-    suffix, autocomplete = 'off', maxlength, accept, disabled, autofocus } = spec;
+    suffix, autocomplete = 'off', maxlength, accept, disabled, autofocus, on } = spec;
   const hintId = hint ? nextId('hint') : null;
   const common = { name, required, disabled, 'aria-describedby': hintId, autofocus };
   const marker = required ? null : h('span', { class: 'field-optional' }, ' (optional)');
@@ -123,7 +123,7 @@ export function field(spec) {
     control.value = value ?? '';
   } else {
     control = h('input', {
-      ...common, class: 'input', type, min, max, placeholder, autocomplete, maxlength, accept,
+      ...common, on, class: 'input', type, min, max, placeholder, autocomplete, maxlength, accept,
       step: step ?? (type === 'number' ? 'any' : null),
       inputmode: inputmode ?? (type === 'number' ? 'decimal' : null),
     });

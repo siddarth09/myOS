@@ -3,16 +3,19 @@ import { h, mount } from '../dom.js';
 import { button, dataRow, emptyState, formModal, openModal, toast } from '../components/index.js';
 import { formatNumber } from '../../util/format.js';
 import { attempt } from '../live.js';
+import { mealEstimator } from '../meal-estimate.js';
 import { slotNow, slotOptions } from '../meal-slots.js';
 
 /** Log or edit a meal. Whatever was eaten can be logged; only quick meals are checked against the diet. */
 export function openMeal(repo, { meal, date, slot } = {}) {
-  return formModal({
+  const estimate = mealEstimator(repo);
+  const modal = formModal({
     title: meal ? 'Edit meal' : 'Log meal',
     submitLabel: meal ? 'Save changes' : 'Log meal',
     values: meal ?? { date, slot },
     fields: [
-      { label: 'What did you eat?', name: 'description', required: true, maxlength: 200, wide: true },
+      { label: 'What did you eat?', name: 'description', required: true, maxlength: 200, wide: true, placeholder: '2 eggs, 2 slices of toast, 1 banana', on: estimate.on },
+      estimate.node,
       { label: 'Meal', name: 'slot', type: 'select', required: true, options: slotOptions },
       { label: 'Date', name: 'date', type: 'date', required: true, max: repo.today() },
       { label: 'Protein', name: 'protein_g', type: 'number', min: 0, suffix: 'g' },
@@ -22,6 +25,8 @@ export function openMeal(repo, { meal, date, slot } = {}) {
     onDelete: meal && (() => repo.remove('meals', meal.id)),
     deleteLabel: 'Delete meal',
   });
+  estimate.start(modal.form);
+  return modal;
 }
 
 /** Add an amount of water that has no chip, or correct one. */

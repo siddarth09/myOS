@@ -11,6 +11,7 @@ import { formatDistance, formatDuration, formatMoney, formatNumber, formatPace, 
 import { emptyState } from './panel.js';
 import { FOLLOW_UP_DAYS, findOrCreateCompany } from '../applications.js';
 import { slotNow, slotOptions } from '../meal-slots.js';
+import { mealEstimator } from '../meal-estimate.js';
 import { settleRaceGoal } from '../training-plans.js';
 
 const options = (pairs) => pairs.map(([value, label]) => ({ value, label }));
@@ -99,6 +100,7 @@ const buildMeditation = (ctx) => ({
 
 async function buildMeal(ctx) {
   const { repo } = ctx;
+  const estimate = mealEstimator(repo);
   const quick = (await repo.list('quick_meals', { orderBy: 'name' })).filter((m) => checkFood({ name: m.name, ingredients: m.ingredients ?? [] }).ok);
   const saveMeal = async (meal) => {
     const row = await repo.save('meals', meal);
@@ -119,7 +121,8 @@ async function buildMeal(ctx) {
       { label: 'Meal', name: 'slot', type: 'select', required: true, value: slotNow(), options: slotOptions },
       dateField(ctx),
       chips,
-      { label: 'Something else', name: 'description', required: true, wide: true, placeholder: 'What did you eat?' },
+      { label: 'Something else', name: 'description', required: true, wide: true, placeholder: '2 eggs, 2 slices of toast', on: estimate.on },
+      estimate.node,
       { label: 'Protein', name: 'protein_g', type: 'number', min: 0, suffix: 'g' },
       { label: 'Energy', name: 'kcal', type: 'number', min: 0, suffix: 'kcal' },
     ],

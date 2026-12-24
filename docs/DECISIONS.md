@@ -46,3 +46,8 @@ Append-only log. Newest at the bottom.
 - **Muscle load** (`core/muscles.js`): exercise names map to muscles by rule. A set counts 1 for the muscles it is for and 0.5 for helpers. A muscle is fully solid at 12 sets a week, scaled for a month. Exercises no rule covers are named on the page instead of being dropped silently.
 - **Walks count as workouts** (Sid's decision, 2026-12-24). They have no sets, so they are not on the body map.
 - **Screen sizes** (Sid's request, 2026-12-24): checked from 320 px phones to 1920 px screens, upright and sideways. A phone on its side gets the tabs as a rail on the left edge. Newer built-ins that phones from before 2024 lack, such as `Map.groupBy`, are not used in the browser.
+
+## 2026-12-24: calories and protein from a typed meal
+- `js/core/food.js` holds about 250 foods (USDA-typical values, averages for mixed dishes) and reads amounts from plain words. Free, private and offline; no food API and no AI key.
+- Order: a number Sid typed, then the numbers of the same meal logged before or saved as a quick meal, then the estimate. Words it does not know are named and left out of the total, never guessed.
+- The list itself passes the diet guard, by test.

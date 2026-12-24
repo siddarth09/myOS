@@ -431,6 +431,24 @@ try {
     await page.fillIn({ description: 'Lentil soup', protein_g: 95 }, 'Log meal');
     for (let i = 0; i < 4; i++) { await page.press('Add 750 ml of water'); await until('water saved', async () => (await page.repo('list', 'water_logs')).length === i + 1); }
     assert.deepEqual(await page.ticked(), ['3 L water', 'Protein target hit']);
+    // Calories and protein come from the words; a typed number stays; a correction is remembered.
+    const box = () => page.locator('dialog[open]').last();
+    const nums = async () => [await box().locator('[name=protein_g]').inputValue(), await box().locator('[name=kcal]').inputValue()];
+    await page.press('Log meal');
+    await page.fillIn({ description: '2 boiled eggs' });
+    assert.deepEqual(await nums(), ['13', '150']);
+    await box().getByText('Estimated from egg 100 g').waitFor();
+    await page.fillIn({ kcal: 170, description: '3 boiled eggs' });
+    assert.deepEqual(await nums(), ['19', '170']);
+    await page.fillIn({}, 'Log meal');
+    await page.press('Log meal');
+    await page.fillIn({ description: '3 boiled eggs' });
+    await until('the corrected number', async () => (await nums())[1] === '170');
+    await box().getByRole('button', { name: 'Close' }).click();
+    await page.repo('save', 'meals', { date: await page.repo('today'), slot: 'lunch', description: 'Pasta Alfredo with mixed veggies and mushrooms' });
+    await page.press('Estimate 1 meal');
+    await until('blanks filled', async () => (await page.repo('list', 'meals')).every((m) => m.kcal > 0 && m.protein_g > 0));
+    assert.equal((await page.repo('list', 'meals')).find((m) => m.description === 'Lentil soup').protein_g, 95);
     await page.press('Manage quick meals');
     await page.press('Add quick meal');
     await page.fillIn({ name: 'Chicken wrap', protein_g: 30 });

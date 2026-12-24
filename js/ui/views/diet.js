@@ -8,6 +8,7 @@ import { formatNumber, plural } from '../../util/format.js';
 import { goalProgress } from '../goal-progress.js';
 import { dayName } from './habits-kit.js';
 import { openMeal, openQuickMeals, openWater, openWaterLog } from './diet-forms.js';
+import { knownMeals, mealNumbers } from '../meal-estimate.js';
 import { SLOTS, slotLabel, slotNow } from '../meal-slots.js';
 import { attempt, live } from '../live.js';
 
@@ -115,8 +116,24 @@ export async function render(root, { params, repo, navigate }) {
       ] : emptyState({ title: 'No quick meals', body: 'Add the things you eat often, so logging them takes one tap.', actionLabel: 'Add quick meals', onAction: () => openQuickMeals(repo) }));
   }
 
+  /** Meals saved without calories, that day. Only blanks are filled. */
+  function fillIn(rows) { return attempt(async () => {
+    const known = await knownMeals(repo);
+    const partly = [];
+    let done = 0;
+    for (const m of rows) {
+      const numbers = mealNumbers(m.description, known);
+      if (numbers?.kcal === undefined) { partly.push(m.description); continue; }
+      await repo.save('meals', { id: m.id, kcal: m.kcal ?? numbers.kcal, protein_g: m.protein_g ?? numbers.protein_g });
+      done += 1;
+      if (!numbers.complete) partly.push(m.description);
+    }
+    toast([done && `${plural(done, 'meal')} estimated.`, partly.length && `Check ${partly.join(', ')}: some of it is not in the food list.`].filter(Boolean).join(' '), { kind: partly.length ? 'warn' : 'ok' });
+  }); }
+
   function mealList(meals, day) {
-    return panel({ title: 'Meals' }, meals.length === 0
+    const blank = meals.filter((m) => (m.kcal ?? null) === null);
+    return panel({ title: 'Meals', actions: blank.length ? [{ label: `Estimate ${plural(blank.length, 'meal')}`, onClick: () => fillIn(blank) }] : undefined }, meals.length === 0
       ? emptyState({ body: 'Nothing logged for this day. Tap a quick add, or log a meal in your own words.', actionLabel: 'Log meal', onAction: () => openMeal(repo, { date: day, slot: ui.slot }) })
       : h('div', { class: 'meal-slots' }, SLOTS.map(([slot, label]) => {
         const rows = meals.filter((m) => m.slot === slot);
