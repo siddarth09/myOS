@@ -3,18 +3,15 @@ import { h, mount } from '../dom.js';
 import { button, confirmDialog, panel, toast } from '../components/index.js';
 import { discardFailed, onStatus, retryFailed, syncNow } from '../../db/sync.js';
 import { getSession, signOut } from '../../db/remote.js';
-import { statusText } from '../sync-status.js';
-import { clearOfferDraft } from './offer-drop.js';
+import { discardWarning, errorHelp, errorTitle, statusText } from '../sync-status.js';
+import { discardOfferDraft } from './offer-drop.js';
 
 let latest = { state: 'syncing', queued: 0, lastSyncedAt: null, errors: [] };
 /** Changes on this device that the server does not have yet. */
 export const unsent = () => latest.queued + latest.errors.filter((e) => e.seq !== null && e.seq !== undefined).length;
 export const changes = (n) => `${n} ${n === 1 ? 'change' : 'changes'}`;
 
-const words = (table) => {
-  const text = String(table ?? '').replaceAll('_', ' ');
-  return text ? text[0].toUpperCase() + text.slice(1) : 'Sync';
-};
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
 const stamp = (iso) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 const attempt = (fn) => async () => {
   try { await fn(); } catch (err) { toast(err.message || 'That did not work. Try again.', { kind: 'error' }); }
@@ -45,21 +42,22 @@ export function syncPanel() {
   return { el: panel({ title: 'Sync' }, h('div', null, line, meta), errors, h('div', { class: 'btn-row' }, now, retry)), stop };
 }
 
-function errorRow({ table, message, seq }) {
+function errorRow(error) {
+  const { message, seq } = error;
   const canDiscard = seq !== null && seq !== undefined;
   return h('div', { class: 'row' },
-    h('div', { class: 'row-main' }, h('div', { class: 'row-title' }, words(table)), h('div', { class: 'row-meta' }, message)),
+    h('div', { class: 'row-main' }, h('div', { class: 'row-title' }, capital(errorTitle(error))), h('div', { class: 'row-meta' }, message), errorHelp(error) && h('p', { class: 'small' }, errorHelp(error))),
     canDiscard && button({
       label: 'Discard', kind: 'danger', small: true,
       onClick: attempt(async () => {
-        const sure = await confirmDialog({ title: 'Discard this change?', message: 'It is removed from this device and the version in your account comes back.', confirmLabel: 'Discard change', danger: true });
+        const sure = await confirmDialog({ title: 'Discard this change?', message: discardWarning(error), confirmLabel: 'Discard change', danger: true });
         if (sure) await discardFailed(seq);
       }),
     }));
 }
 
 /** @returns {Promise<{ el: HTMLElement }>} */
-export async function accountPanel() {
+export async function accountPanel(repo) {
   const session = await getSession();
   const leave = attempt(async () => {
     const waiting = unsent();
@@ -71,7 +69,7 @@ export async function accountPanel() {
       confirmLabel: 'Sign out', danger: waiting > 0,
     });
     if (!sure) return;
-    clearOfferDraft();
+    await discardOfferDraft(repo);
     await signOut();
   });
   return {

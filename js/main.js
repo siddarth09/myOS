@@ -108,8 +108,11 @@ async function enter(session) {
 async function leave() {
   const app = running;
   running = null;
+  const { signedOutByChoice } = await import('./db/remote.js');
   await app?.teardown();
-  await showView('login');
+  await showView('login', signedOutByChoice() ? {} : {
+    notice: 'You were signed out. Anything not sent yet is still on this device and syncs when you sign in with the same email.',
+  });
 }
 
 async function boot() {

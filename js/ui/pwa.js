@@ -37,7 +37,11 @@ export async function registerServiceWorker() {
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (reloadWanted) location.reload();
-    else if (hadController) toast('Updated in another tab.', { actionLabel: 'Reload', onAction: () => location.reload(), duration: 0 });
+    else if (hadController) {
+      // Views load on demand, and from now on they would come from the new version. Start fresh instead of mixing.
+      window.addEventListener('hashchange', () => location.reload(), { once: true });
+      toast('Updated in another tab.', { actionLabel: 'Reload', onAction: () => location.reload(), duration: 0 });
+    }
     hadController = true;
   });
 
@@ -55,6 +59,8 @@ export async function registerServiceWorker() {
         if (worker.state === 'installed' && navigator.serviceWorker.controller) offer(worker);
       });
     });
+    // Libraries the install could not fetch, the PDF reader included, get another chance.
+    navigator.serviceWorker.ready.then(({ active }) => { if (navigator.onLine) active?.postMessage({ type: 'WARM_LIBRARIES' }); });
     // An installed app can stay open for days, so look for updates when it comes back to the front.
     let lastCheck = Date.now();
     document.addEventListener('visibilitychange', () => {

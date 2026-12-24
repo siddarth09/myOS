@@ -4,7 +4,7 @@ import { ROUTES } from './routes.js';
 import { icon, brandMark } from './components/icon.js';
 import { badge } from './components/panel.js';
 import { openQuickLog } from './components/quicklog.js';
-import { followUpDue } from './applications.js';
+import { followUpDue, outreachDue } from './applications.js';
 import { syncStatus } from './sync-status.js';
 import { isUnlocked } from '../core/gate.js';
 
@@ -42,9 +42,9 @@ export function createShell(root, { repo }) {
   /** Locks on sealed pages, follow-ups due on Career, and the manual unlock badge. */
   async function refreshMarks() {
     try {
-      const [state, apps] = await Promise.all([repo.gateState(), repo.list('applications')]);
+      const [state, apps, outreach] = await Promise.all([repo.gateState(), repo.list('applications'), repo.list('outreach')]);
       const today = repo.today();
-      const due = apps.filter((a) => followUpDue(a, today)).length;
+      const due = apps.filter((a) => followUpDue(a, today)).length + outreach.filter((o) => outreachDue(o, today)).length;
       manual.hidden = !state.settings?.manual_unlock;
       for (const a of frame.querySelectorAll('.nav-link')) {
         const goal = ROUTES[a.dataset.route].goal;
@@ -60,7 +60,7 @@ export function createShell(root, { repo }) {
     }
   }
   refreshMarks();
-  const unsubscribe = repo.subscribe(['offers', 'settings', 'goals', 'applications'], refreshMarks);
+  const unsubscribe = repo.subscribe(['offers', 'settings', 'goals', 'applications', 'outreach'], refreshMarks);
   // A new day can make a follow-up due while the app sits open.
   const onVisible = () => { if (document.visibilityState === 'visible') refreshMarks(); };
   document.addEventListener('visibilitychange', onVisible);

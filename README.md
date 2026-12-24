@@ -21,7 +21,7 @@ Below, `<ref>` is your Supabase project ref (the random letters in its URL) and 
    const PROJECT_ANON_KEY = 'sb_publishable_…';
    ```
 
-Both values are public by design, so committing them is fine. Row-level security protects the data. **Never** put a secret key (`sb_secret_…` or `service_role`) in this repo.
+Commit the change. Both values are public by design, so that is fine. Row-level security protects the data. **Never** put a secret key (`sb_secret_…` or `service_role`) in this repo.
 
 ### 2. Create the tables
 
@@ -82,7 +82,7 @@ Every later push to `main` runs the tests and deploys. Open apps then show "New 
 
 ### 7. Sign in, then close the door
 
-1. Open the site, enter your email, and open the link **in the same browser on the same device**. The first sign-in creates your goals, habits and plans.
+1. Open the site, enter your email, and open the link **in the same browser on the same device**. The first sign-in creates your goals, habits and checklists. Training plans are created when the goals unlock.
 2. In Supabase, go to **Authentication → Sign In / Providers**, turn **Allow new users to sign up** off, and save. Your own account keeps working.
 
 ### 8. Install it
@@ -141,9 +141,10 @@ Supabase pauses free projects after about a week without activity. The app keeps
 | The email never arrives | Check spam. The built-in service has a low hourly limit and only sends to members of your Supabase organization (step 3). |
 | The link opens the wrong address | Fix the Site URL and Redirect URLs in step 3, including the trailing slash. |
 | "Email link is invalid or has expired" | Links work once, for an hour. Some mail scanners open links first and use them up. Request another. |
-| The link opens but you are still signed out | It was opened in a different browser from the one that asked for it. Request it and open it in the same one. |
-| "Signups not allowed" | You are using a different email from your account, or sign-ups were turned off before the first sign-in. |
+| "That link was asked for in a different browser" | The link only works in the browser where you typed your email. Copy it there, or request a new one from the browser you are in. |
+| "This app is closed to new accounts" | You are using a different email from your account, or sign-ups were turned off before the first sign-in. |
 | "Sync error" | Tap it to see which entry was refused and why. Fix the entry and retry, or discard that change. Everything else keeps syncing. |
+| "Your database is older than the app" | Run `npx supabase@latest db push`. Nothing was lost; changes are waiting on the device. |
 | "Offline" while online | The project may be paused. Open the Supabase dashboard and resume it. |
 | An old version keeps showing | Tap Reload on "New version ready", or close every Athlete OS tab and open it again. |
 | Data looks wrong on one device | Settings → **Reset** (this device) downloads it again. Unsent changes are kept. |

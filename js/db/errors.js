@@ -31,7 +31,16 @@ export class SyncStop extends Error {
 
 /** The SyncStop for a failed request that is not this data's fault. */
 export function stopFor(kind, error, status) {
-  return new SyncStop(kind === 'auth' ? 'auth' : status ? 'server' : 'offline', error.message);
+  return new SyncStop(kind === 'auth' ? 'auth' : status ? 'server' : 'offline', OLD_SCHEMA.includes(error.code) ? readableError(error) : error.message);
+}
+
+/** The database lacks a table, column or function this version of the app uses. */
+const OLD_SCHEMA = ['PGRST202', 'PGRST204', 'PGRST205', '42P01', '42703', '42883'];
+
+/** A browser's "disk full" in words; any other error comes back unchanged. */
+export function storageError(err) {
+  const full = [err, err?.inner, err?.cause].some((e) => e?.name === 'QuotaExceededError');
+  return full ? new Error('This device is out of storage, so nothing was saved. Free some space and try again.', { cause: err }) : err;
 }
 
 /**
@@ -43,6 +52,8 @@ export function stopFor(kind, error, status) {
 export function classifyError(error, status) {
   const code = String(error?.code ?? '');
   if (status === 401 || code === 'PGRST301' || code === 'PGRST302' || code === 'PGRST303') return 'auth';
+  // Nothing is wrong with the data, so keep it queued until the migrations are applied.
+  if (OLD_SCHEMA.includes(code)) return 'transient';
   if (!status || status === 408 || status === 425 || status === 429 || status >= 500) return 'transient';
   return 'permanent';
 }
@@ -50,6 +61,7 @@ export function classifyError(error, status) {
 /** A server error in words Sid can act on. */
 export function readableError(error) {
   const message = error?.message || 'The server refused this change.';
+  if (OLD_SCHEMA.includes(error?.code)) return `Your database is older than the app. Run "supabase db push", then sync again. (${message})`;
   switch (error?.code) {
     case '23503': return 'It refers to something that is not on the server. Fix or retry the related item first.';
     case '23505': return 'The same entry already exists on the server.';

@@ -124,6 +124,7 @@ repo.gateState() → { open, offers, settings, goals, offer /* confirmed one or 
 repo.checkHabit(habitId, date, count)          repo.upsertByDate('daily_scores', {...})  // deterministic ids; also weekly_reviews by week_start
 repo.confirmOffer({ offer, applicationId }) → Promise<void>  repo.revokeOffer(offerId)  repo.setManualUnlock(on)
 repo.saveOfferFile(offerId, file) → Promise<{ path }>  // Blob stored locally, upload queued
+repo.discardOfferFile(path) → Promise<boolean>  // delete a replaced or unconfirmed letter here and in Storage, queued when offline; false (and kept) when a confirmed offer uses it
 repo.offerFileUrl(path) → Promise<string|null>
 repo.extractOfferAI(offerId, path) → Promise<object>   // throws when offline
 repo.subscribe(tables: string[], cb) → unsubscribe      // fires (debounced) after local writes and pulls
@@ -137,7 +138,7 @@ Saving to a gated table while sealed throws `GateError` (`err.code === 'GATE_SEA
 isConfigured()  client()  getSession() // resolves from the stored session when offline
 onAuthChange(cb)  sendMagicLink(email)  signOut()
 // db/sync.js
-startSync(userId)  stopSync()  syncNow()  onStatus(cb) → unsubscribe  // cb({ state:'synced'|'syncing'|'offline'|'error', queued, lastSyncedAt, errors:[{table,id,message,seq}] })
+startSync(userId)  stopSync()  syncNow()  onStatus(cb) → unsubscribe  // cb({ state:'synced'|'syncing'|'offline'|'error', queued, lastSyncedAt, errors:[{table,id,message,seq,rpc?}] })
 retryFailed()  discardFailed(seq)
 ```
 

@@ -17,7 +17,7 @@ export async function render(root, { repo, navigate }) {
     aiPanel(repo),
   ];
   const [targets, preferences, gate, ai] = live;
-  const [account, sync, data] = [await accountPanel(), syncPanel(), dataPanel(repo)];
+  const [account, sync, data] = [await accountPanel(repo), syncPanel(), dataPanel(repo)];
   if (settings) live.forEach((p) => p.update(settings));
   root.append(h('div', { class: 'stack stack--lg settings' },
     moduleHeader({ title: 'Settings' }),

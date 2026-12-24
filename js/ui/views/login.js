@@ -33,7 +33,8 @@ export async function render(root, { params = {} } = {}) {
       }
     });
     mount(body, h('h1', null, 'Sign in'),
-      error && h('p', { class: 'form-error', role: 'alert' }, `${error.replace(/\+/g, ' ').replace(/\.?$/, '.')} Send a new link below.`),
+      error && h('p', { class: 'form-error', role: 'alert' }, `${error.replace(/\.?$/, '.')} You can send a new link below.`),
+      params.notice && !error && h('p', { class: 'banner banner--warn', role: 'status' }, params.notice),
       h('p', { class: 'muted' }, 'No password. Open the link on this device, in this browser.'), form);
   }
 
@@ -47,7 +48,7 @@ export async function render(root, { params = {} } = {}) {
     });
     const heading = h('h1', { tabindex: '-1' }, 'Check your email');
     mount(body, heading,
-      h('p', { class: 'muted' }, 'A sign-in link is on its way to ', h('strong', null, email), '. It works once and for one hour.'),
+      h('p', { class: 'muted' }, 'A sign-in link is on its way to ', h('strong', null, email), '. It works once and for one hour. Open it in this browser: another browser, or the one inside a mail app, cannot finish the sign-in.'),
       h('details', { class: 'login-code' }, h('summary', null, 'My email shows a code'), form),
       button({ label: 'Use another email or resend', onClick: () => { askEmail(); } }));
     heading.focus();

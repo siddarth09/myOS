@@ -336,6 +336,71 @@ try {
     assert.equal(await get(a.page, 'offers', second), undefined);
   });
 
+  await check('editing the details of a refused offer retries the confirmation', async () => {
+    const id = randomUUID();
+    await a.page.evaluate((offer) => app.repo.confirmOffer({ offer }), { id, company: 'Acme', salary_period: 'fortnight' });
+    await syncNow(a.page);
+    const [error] = await a.page.evaluate(() => app.status.errors);
+    assert.equal(error.rpc, 'confirm_offer');
+    await save(a.page, 'offers', { id, salary_period: 'year', start_date: '2027-02-01' });
+    await settled(a.page);
+    const [offer] = await inDb('offers', `id=eq.${id}`);
+    assert.ok(offer.confirmed_at, 'the server has the offer as confirmed');
+    assert.equal(offer.start_date, '2027-02-01');
+    assert.equal((await inDb('goals', `user_id=eq.${sid.id}&status=eq.sealed`)).length, 0);
+    await a.page.evaluate((offerId) => app.repo.revokeOffer(offerId), id);
+    await settled(a.page);
+  });
+
+  await check('a replaced letter leaves Storage, also when offline; a confirmed one stays', async () => {
+    const id = randomUUID();
+    const keep = (name) => a.page.evaluate(async ([offerId, n]) => (await app.repo.saveOfferFile(offerId, new File(['%PDF-1.4 test'], n, { type: 'application/pdf' }))).path, [id, name]);
+    const discard = (path) => a.page.evaluate((p) => app.repo.discardOfferFile(p), path);
+    const stored = async () => (await admin('/storage/v1/object/list/offer-letters', { method: 'POST', body: JSON.stringify({ prefix: `${sid.id}/${id}`, limit: 10 }) })).map((f) => f.name).sort();
+    const first = await keep('first.pdf');
+    const second = await keep('second.pdf');
+    await syncNow(a.page);
+    await settled(a.page);
+    assert.deepEqual(await stored(), ['first.pdf', 'second.pdf']);
+
+    await a.context.setOffline(true);
+    assert.equal(await discard(first), true);
+    assert.equal(await a.page.evaluate((p) => app.repo.offerFileUrl(p), first), null);
+    await a.context.setOffline(false);
+    await settled(a.page);
+    assert.deepEqual(await stored(), ['second.pdf']);
+
+    // Discarded while the upload is on its way.
+    const third = await keep('third.pdf');
+    await a.page.route('**/storage/v1/object/offer-letters/**', async (route) => { await new Promise((r) => { setTimeout(r, 600); }); await route.continue(); });
+    const syncing = syncNow(a.page);
+    await a.page.waitForTimeout(300);
+    await discard(third);
+    await syncing;
+    await a.page.unroute('**/storage/v1/object/offer-letters/**');
+    await settled(a.page);
+    assert.deepEqual(await stored(), ['second.pdf']);
+
+    await a.page.evaluate((offer) => app.repo.confirmOffer({ offer }), { id, company: 'Acme', salary_period: 'year', letter_path: second });
+    assert.equal(await discard(second), false);
+    await settled(a.page);
+    assert.deepEqual(await stored(), ['second.pdf']);
+    await a.page.evaluate((offerId) => app.repo.revokeOffer(offerId), id);
+    await settled(a.page);
+    assert.equal(await discard(second), false);
+  });
+
+  await check('a full disk is explained and leaves nothing half-saved', async () => {
+    const message = await a.page.evaluate(async () => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = () => { throw new DOMException('Encountered full disk', 'QuotaExceededError'); };
+      try { await app.repo.save('water_logs', { date: '2026-12-24', ml: 7777 }); return 'saved'; } catch (err) { return err.message; } finally { IDBObjectStore.prototype.put = put; }
+    });
+    assert.match(message, /out of storage/);
+    assert.equal((await list(a.page, 'water_logs', { where: { ml: 7777 } })).length, 0);
+    assert.equal(await a.page.evaluate(() => app.getDb().outbox.count()), 0);
+  });
+
   await check('removing a workout removes its sets; restoring it brings them back', async () => {
     const workout = await save(a.page, 'workouts', { date: '2026-12-24' });
     const sets = await a.page.evaluate((id) => app.repo.saveMany('workout_sets', [1, 2].map((n) => ({ workout_id: id, exercise: 'Squat', set_no: n, reps: 5 }))), workout.id);

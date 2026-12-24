@@ -12,6 +12,8 @@ import { normaliseRow, toWire, withDefaults } from './schema.js';
 import { STALE, goalPatches, nextEditedAt, opensGate, rpcSubject } from './sync-core.js';
 import { resetCursors } from './pull.js';
 import { saveRows } from './write.js';
+import { storageError } from './errors.js';
+import { discardOfferFile } from './files.js';
 
 const GATE_TABLES = ['offers', 'settings', 'goals', 'applications', 'savings_goals', 'run_plan_sessions', 'trek_plan_sessions', 'runs'];
 const PLAN_TABLES = ['run_plan_sessions', 'trek_plan_sessions'];
@@ -21,7 +23,7 @@ const inGateTx = (db, fn) => db.transaction('rw', [...GATE_TABLES, 'outbox', 'me
   .then((result) => {
     emitChange([...GATE_TABLES, 'outbox']);
     return result;
-  });
+  }, (err) => { throw storageError(err); });
 
 /** Collects local effects of one RPC. */
 function recorder(db, at) {
@@ -124,10 +126,11 @@ export async function confirmOffer({ offer, applicationId = null }) {
 /** @param {string} offerId */
 export async function revokeOffer(offerId) {
   const db = getDb();
+  let refused;
   await inGateTx(db, async () => {
-    const failed = await findFailed(db, 'confirm_offer', `offer:${offerId}`);
+    refused = await findFailed(db, 'confirm_offer', `offer:${offerId}`);
     // The server never accepted this offer, so there is nothing to revoke there.
-    if (failed) return discardRpc(db, failed);
+    if (refused) return discardRpc(db, refused);
     const offer = await db.offers.get(offerId);
     if (!offer?.confirmed_at || offer.revoked_at) return undefined;
     const at = nextEditedAt(offer);
@@ -136,6 +139,7 @@ export async function revokeOffer(offerId) {
     await alignGoals(db, rec, at);
     return enqueueRpc(db, { name: 'revoke_offer', args: { p_offer_id: offerId, p_edited_at: at } }, rec, at);
   });
+  if (refused) await discardLetterOf(refused);
 }
 
 /** @param {boolean} on */
@@ -201,7 +205,11 @@ async function dropUnsentPlans(db, afterSeq) {
 }
 
 /** Discard a refused RPC from the sync error list. */
-export const discardFailedRpc = (entry) => {
+export async function discardFailedRpc(entry) {
   const db = getDb();
-  return inGateTx(db, () => discardRpc(db, entry));
-};
+  await inGateTx(db, () => discardRpc(db, entry));
+  await discardLetterOf(entry);
+}
+
+/** An offer that was never confirmed takes its letter with it. */
+const discardLetterOf = ({ rpc }) => (rpc.name === 'confirm_offer' ? discardOfferFile(rpc.args.p_offer.letter_path) : null);

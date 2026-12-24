@@ -11,12 +11,12 @@ export const chartColor = (name) => COLORS[name] ?? name ?? COLORS.cyan;
 
 const isNum = (v) => v !== null && v !== undefined && !Number.isNaN(Number(v));
 
-/** Round tick values from 0 (or a rounded minimum) up to at least max. */
-export function niceTicks(min, max, count = 4) {
+/** Round tick values from 0 (or a rounded minimum) up to at least max. `whole` keeps counts off half steps. */
+export function niceTicks(min, max, count = 4, whole = false) {
   if (max <= min) max = min + 1;
   const rough = (max - min) / count;
   const power = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= rough);
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= rough && (!whole || Number.isInteger(s))) ?? 1;
   const ticks = [];
   for (let t = Math.floor(min / step) * step; t < max + step * 0.999; t += step) ticks.push(Number(t.toFixed(6)));
   return ticks;
@@ -45,7 +45,7 @@ export function chartFrame(o, drawMarks, kind) {
 
   const peak = Math.max(...all, target?.value ?? -Infinity);
   const low = Math.min(...all, target?.value ?? Infinity);
-  const ticks = niceTicks(kind.fromZero || low < 0 ? Math.min(0, low) : low, peak);
+  const ticks = niceTicks(kind.fromZero || low < 0 ? Math.min(0, low) : low, peak, 4, all.every(Number.isInteger));
   const lo = ticks[0];
   const hi = ticks.at(-1);
   const axisText = (t) => (hi >= 10000 ? big.format(t) : compact.format(t));

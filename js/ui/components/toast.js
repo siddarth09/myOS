@@ -8,15 +8,28 @@ function getHost() {
   if (host?.isConnected) return host;
   host = h('div', { class: 'toasts', popover: 'manual', role: 'region', 'aria-label': 'Notifications' },
     h('div', { class: 'toasts-polite', role: 'status' }), h('div', { class: 'toasts-alert', role: 'alert' }));
-  document.body.append(host);
   return host;
 }
 
-/** Re-showing puts the host above any dialog opened since. */
+/**
+ * Put the host above any dialog opened since. A modal dialog makes everything outside it inert, so
+ * while one is open the toasts live inside it; otherwise their buttons would not work.
+ */
 function raise(el) {
+  const home = [...document.querySelectorAll('dialog:modal')].at(-1) ?? document.body;
+  if (el.parentNode !== home) home.append(el);
   if (!el.showPopover) return;
   if (el.matches(':popover-open')) el.hidePopover();
   el.showPopover();
+}
+
+/** Called when a dialog opens, and before one is removed. @param {Element} [leaving] the dialog going away */
+export function rehomeToasts(leaving) {
+  if (!host?.querySelector('.toast')) {
+    if (leaving?.contains(host)) host.remove();
+    return;
+  }
+  raise(host);
 }
 
 /**

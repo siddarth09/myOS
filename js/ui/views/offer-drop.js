@@ -31,6 +31,14 @@ export function clearOfferDraft() {
   try { sessionStorage.removeItem(STORE); } catch { /* nothing was stored */ }
 }
 
+/** Give up on a letter that was never confirmed: it must not stay behind in the account. */
+export async function discardOfferDraft(repo) {
+  if (!draft) restoreDraft((await repo.settings())?.user_id);
+  const path = draft?.letter?.path;
+  clearOfferDraft();
+  if (path) await repo.discardOfferFile(path);
+}
+
 function restoreDraft(userId) {
   if (!draft) {
     try { draft = JSON.parse(sessionStorage.getItem(STORE)); } catch { draft = null; }
@@ -134,9 +142,11 @@ async function take(ctx, files) {
   }
   if (turn !== ctx.turn) return;
   if (!draft) ctx.newDraft();
+  const replaced = draft.letter?.path;
   Object.assign(draft, { file, kind, letter: { name: file.name || 'Offer letter', path: null }, saveProblem: null });
   try {
     draft.letter.path = (await ctx.repo.saveOfferFile(draft.offerId, file)).path;
+    if (replaced && replaced !== draft.letter.path) await ctx.repo.discardOfferFile(replaced);
   } catch (err) {
     draft.saveProblem = `The letter itself was not saved: ${err.message || 'this device refused it.'} You can still confirm the offer and attach the letter later.`;
   }
@@ -193,7 +203,11 @@ async function showForm(ctx) {
         keepDraft();
       },
       onRetry: draft.file && (() => read(ctx)),
-      onStartOver: () => { clearOfferDraft(); choose(ctx); focusHeading(ctx); },
+      onStartOver: async () => {
+        await discardOfferDraft(repo).catch((err) => toast(`The old letter was not deleted: ${err.message}`, { kind: 'error' }));
+        choose(ctx);
+        focusHeading(ctx);
+      },
       onConfirm: (columns, applicationId) => confirm(ctx, columns, applicationId),
     }));
 }

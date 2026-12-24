@@ -6,7 +6,7 @@ import { closeDb, openDb, setMeta } from './local.js';
 import { closeChannel, emitChange, onChange, openChannel } from './bus.js';
 import { client, isConfigured, onAuthChange } from './remote.js';
 import { TABLES } from './tables.js';
-import { SyncStop, backoffMs } from './errors.js';
+import { SyncStop, backoffMs, storageError } from './errors.js';
 import { STALE, planSteps, rowKey, timestampMicros } from './sync-core.js';
 import { resetCursors } from './pull.js';
 import { runCycle } from './cycle.js';
@@ -91,6 +91,7 @@ export async function retryFailed() {
   if (!ctx) return;
   await ctx.db.outbox.where('status').equals('failed').modify({ status: 'pending', error: null });
   await ctx.db.blobs.where('status').equals('failed').modify({ status: 'pending', error: null });
+  await ctx.db.blobs.where('status').equals('delete_failed').modify({ status: 'delete', error: null });
   emitChange(['outbox']);
   await syncNow();
 }
@@ -154,7 +155,7 @@ async function flush(c) {
 
 async function hasWork(c) {
   try {
-    const files = await c.db.blobs.where('status').equals('pending').count();
+    const files = await c.db.blobs.where('status').anyOf('pending', 'delete').count();
     return files > 0 || planSteps(await c.db.outbox.orderBy('seq').toArray()).length > 0;
   } catch (err) {
     if (c.stopped) return false; // the database closed under a late timer
@@ -202,7 +203,7 @@ async function attemptCycle(c) {
     if (c.stopped) return;
     pulling.forEach((t) => c.pull.add(t));
     if (!(err instanceof SyncStop)) console.error('Sync failed', err);
-    c.problem = { kind: err instanceof SyncStop ? err.kind : 'server', message: err.message };
+    c.problem = { kind: err instanceof SyncStop ? err.kind : 'server', message: storageError(err).message };
     // Signing in again restarts an auth failure; anything else is worth another try.
     if (c.problem.kind !== 'auth') c.retryTimer = setTimeout(() => kick(c), backoffMs(c.attempt++));
   }

@@ -24,6 +24,7 @@ const PRECACHE = [
   'css/views/bike.css',
   'css/views/career.css',
   'css/views/dashboard.css',
+  'css/views/diet.css',
   'css/views/ebc.css',
   'css/views/fitness.css',
   'css/views/habits.css',
@@ -101,6 +102,8 @@ const PRECACHE = [
   'js/ui/views/dashboard-parts.js',
   'js/ui/views/dashboard-score.js',
   'js/ui/views/dashboard.js',
+  'js/ui/views/diet-forms.js',
+  'js/ui/views/diet.js',
   'js/ui/views/ebc-checklists.js',
   'js/ui/views/ebc-plan.js',
   'js/ui/views/ebc-trek.js',
@@ -165,7 +168,7 @@ const MATCH = { ignoreVary: true };
 
 const scoped = (path) => new URL(path, self.registration.scope).href;
 
-/** Fetch and store one file, trying twice. A file that still fails is fetched again when first used. */
+/** Fetch and store one file, trying twice. @returns {Promise<Response|null>} null when it could not be saved */
 async function store(cache, url, init) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -184,7 +187,13 @@ async function store(cache, url, init) {
 async function precacheShell() {
   const cache = await caches.open(SHELL_CACHE);
   // 'reload' skips the browser's HTTP cache, which could still hold the previous release.
-  await Promise.all(PRECACHE.map((path) => store(cache, scoped(path), { cache: 'reload' })));
+  const saved = await Promise.all(PRECACHE.map((path) => store(cache, scoped(path), { cache: 'reload' })));
+  // All or nothing: a gap would later be filled from a newer release and mix two versions. The old one stays until this works.
+  const missing = PRECACHE.filter((_, i) => !saved[i]);
+  if (missing.length) {
+    await caches.delete(SHELL_CACHE);
+    throw new Error(`Install stopped, ${missing.length} files missing: ${missing.slice(0, 5).join(', ')}`);
+  }
 }
 
 /** Cache a library and, for CDN bundles, the modules it imports. */
@@ -219,6 +228,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data?.type === 'WARM_LIBRARIES') event.waitUntil(warmVendor());
 });
 
 /** Shell files come from this version's cache. On localhost the network goes first, so edits show at once. */
@@ -234,9 +244,7 @@ async function shellResponse(request, key) {
   const cached = await cache.match(key, MATCH);
   if (cached) return cached;
   try {
-    const response = await fetch(request);
-    if (response.ok && response.type === 'basic') await cache.put(key, response.clone());
-    return response;
+    return await fetch(request); // not part of the app, so not kept
   } catch (err) {
     if (request.mode === 'navigate') {
       const fallback = await cache.match(scoped('offline.html'), MATCH);
@@ -249,14 +257,12 @@ async function shellResponse(request, key) {
 async function vendorResponse(event) {
   const cache = await caches.open(VENDOR_CACHE);
   const { url } = event.request;
+  // Versions are pinned, so a saved copy never goes stale.
   const cached = await cache.match(url, MATCH);
-  const refresh = fetch(url, { mode: 'cors', credentials: 'omit' }).then(async (response) => {
-    if (response.ok) await cache.put(url, response.clone());
-    return response;
-  });
-  if (!cached) return refresh;
-  event.waitUntil(refresh.catch(() => {}));
-  return cached;
+  if (cached) return cached;
+  const response = await fetch(url, { mode: 'cors', credentials: 'omit' });
+  if (response.ok) event.waitUntil(cache.put(url, response.clone()));
+  return response;
 }
 
 self.addEventListener('fetch', (event) => {

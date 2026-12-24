@@ -1,6 +1,7 @@
 /** Dialogs on the native <dialog>: focus trap, Escape and inert background come from the platform. */
 import { h, field, formData, nextId } from '../dom.js';
 import { icon } from './icon.js';
+import { rehomeToasts } from './toast.js';
 
 const open = new Set();
 
@@ -41,9 +42,10 @@ export function button({ label, onClick, kind = 'ghost', icon: iconName, type = 
  * @param {Array<Node|{label:string,onClick:Function,kind?:string,icon?:string}>} [o.actions] an onClick here does not close the dialog by itself
  * @param {() => void} [o.onClose] runs once, however it closes
  * @param {boolean} [o.wide]
+ * @param {boolean} [o.guard] ask before Escape or the back gesture throws away typed text
  * @returns {{close: () => void, el: HTMLDialogElement}}
  */
-export function openModal({ title, body, actions = [], onClose, wide = false }) {
+export function openModal({ title, body, actions = [], onClose, wide = false, guard = true }) {
   const returnTo = document.activeElement;
   const titleId = nextId('dialog');
   let dirty = false;
@@ -64,6 +66,7 @@ export function openModal({ title, body, actions = [], onClose, wide = false }) 
       closed = true;
       open.delete(api);
       if (el.open) el.close();
+      rehomeToasts(el);
       el.remove();
       if (returnTo?.isConnected && returnTo !== document.body) returnTo.focus({ preventScroll: true });
       onClose?.();
@@ -76,10 +79,17 @@ export function openModal({ title, body, actions = [], onClose, wide = false }) 
   el.addEventListener('pointerdown', (e) => { pressedOutside = e.target === el; });
   el.addEventListener('click', (e) => { if (e.target === el && pressedOutside && !dirty) api.close(); });
   el.addEventListener('close', () => api.close());
+  // Escape on a keyboard, back on Android. A cancelled file picker bubbles the same event.
+  el.addEventListener('cancel', async (e) => {
+    if (e.target !== el || !dirty || !guard) return;
+    e.preventDefault();
+    if (await confirmDialog({ title: 'Discard what you typed?', confirmLabel: 'Discard', cancelLabel: 'Keep editing', danger: true })) api.close();
+  });
 
   document.body.append(el);
   open.add(api);
   el.showModal();
+  rehomeToasts();
   // Start in the first control on a laptop; on touch, focusing it would throw up the keyboard.
   const first = matchMedia('(pointer: fine)').matches && el.querySelector('.modal-body :is(input:not([type="radio"]), select, textarea, button):not(:disabled)');
   (first || el.querySelector('h2')).focus({ preventScroll: true });
@@ -109,7 +119,7 @@ export function confirmDialog({ title, message, confirmLabel = 'Confirm', cancel
       form.addEventListener('input', () => { confirm.disabled = norm(form.elements.confirm.value) !== norm(requireText); });
     }
     const modal = openModal({
-      title, body: form,
+      title, body: form, guard: false,
       actions: [button({ label: cancelLabel, onClick: () => { modal.close(); } }), confirm],
       onClose: () => resolve(answer),
     });

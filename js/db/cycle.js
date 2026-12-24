@@ -3,7 +3,7 @@ import { buildSeed } from '../config.js';
 import { getMeta, setMeta } from './local.js';
 import { client, freshSession } from './remote.js';
 import { TABLES } from './tables.js';
-import { SyncStop, classifyError, stopFor } from './errors.js';
+import { SyncStop, classifyError, readableError, stopFor } from './errors.js';
 import { pushOutbox } from './push.js';
 import { pullTables } from './pull.js';
 import { uploadFiles } from './files.js';
@@ -47,7 +47,7 @@ async function firstLoad(c) {
   if (!(await c.db.settings.count())) {
     const { error, status } = await client().rpc('seed_user', { p_seed: buildSeed(c.userId, today()) });
     if (error) {
-      throw stopFor(classifyError(error, status), { message: `Could not set up your account: ${error.message}` }, status);
+      throw stopFor(classifyError(error, status), { message: `Could not set up your account: ${readableError(error)}` }, status);
     }
     await pullTables(c, TABLES);
   }

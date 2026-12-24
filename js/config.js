@@ -2,7 +2,7 @@
  * App configuration. Seed content lives in config-seed.js and is re-exported here.
  */
 
-// Sid: paste these two from Supabase → Project settings → API. Both are public by design
+// Sid: paste these two from Supabase → Connect (README step 1). Both are public by design
 // (row-level security protects the data), so committing them is fine.
 // Never put the service_role / secret key here.
 const PROJECT_URL = '';

@@ -73,7 +73,7 @@ async function park(db, entry, error) {
   const { seqs, ...latest } = entry;
   await db.transaction('rw', db.outbox, async () => {
     await db.outbox.bulkDelete(seqs);
-    const newer = await db.outbox.where('[table+id]').equals([entry.table, entry.id]).first();
+    const newer = await db.outbox.where('[table+id]').equals([entry.table, entry.id]).and((e) => e.op !== 'rpc').first();
     if (newer) {
       // The row was edited while this was in flight; that edit is the retry.
       const omit = (newer.omit ?? []).filter((col) => (latest.omit ?? []).includes(col));

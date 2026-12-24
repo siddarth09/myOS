@@ -7,7 +7,7 @@ let last = { state: 'offline', queued: 0, lastSyncedAt: null, errors: [] };
 
 /**
  * @param {(status: { state: 'synced'|'syncing'|'offline'|'error', queued: number, lastSyncedAt: string|null,
- *   errors: { table: string|null, id: string|null, message: string, seq: number|string|null }[] }) => void} cb
+ *   errors: { table: string|null, id: string|null, message: string, seq: number|string|null, rpc?: string|null }[] }) => void} cb
  * @returns {() => void} unsubscribe
  */
 export function onStatus(cb) {
@@ -24,7 +24,7 @@ export async function publish(c) {
   let lastSyncedAt;
   try {
     [entries, files, lastSyncedAt] = await Promise.all([
-      c.db.outbox.toArray(), c.db.blobs.where('status').anyOf('pending', 'failed').toArray(), getMeta(c.db, 'lastSyncedAt'),
+      c.db.outbox.toArray(), c.db.blobs.where('status').anyOf('pending', 'failed', 'delete', 'delete_failed').toArray(), getMeta(c.db, 'lastSyncedAt'),
     ]);
   } catch (err) {
     if (c.stopped) return; // closed while reading
@@ -33,13 +33,13 @@ export async function publish(c) {
   if (c.stopped) return;
 
   const errors = [
-    ...entries.filter((e) => e.status === 'failed').map((e) => ({ table: e.table, id: e.id, message: e.error, seq: e.seq })),
-    ...files.filter((f) => f.status === 'failed').map((f) => ({ table: 'offers', id: f.offer_id, message: f.error, seq: f.path })),
+    ...entries.filter((e) => e.status === 'failed').map((e) => ({ table: e.table, id: e.id, message: e.error, seq: e.seq, rpc: e.rpc?.name ?? null })),
+    ...files.filter((f) => f.status.endsWith('failed')).map((f) => ({ table: 'offers', id: f.offer_id, message: f.error, seq: f.path })),
   ];
   if (c.problem && c.problem.kind !== 'offline') errors.unshift({ table: null, id: null, message: c.problem.message, seq: null });
   const waiting = entries.filter((e) => e.status !== 'failed');
   const queued = new Set(waiting.map((e) => (e.op === 'rpc' ? e.seq : rowKey(e.table, e.id)))).size
-    + files.filter((f) => f.status === 'pending').length;
+    + files.filter((f) => !f.status.endsWith('failed')).length;
 
   let state = 'synced';
   if (!navigator.onLine) state = 'offline';

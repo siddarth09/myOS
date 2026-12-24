@@ -31,6 +31,23 @@ const EXPLAIN = {
   error: 'Some changes were not accepted. They are still saved on this device.',
 };
 
+/** A refused gate change is not one entry: say what state the device is in and the way out. */
+const RPC = {
+  confirm_offer: {
+    title: 'Offer confirmation',
+    help: 'Your goals are open on this device only. New runs and plan sessions wait here until the offer is accepted. Correct the detail named above under Edit details, or retry.',
+    link: ['Open the offer', '#offer'],
+    discard: 'The offer and its letter are removed from this device, your goals are sealed again, and training plan sessions that were not sent are dropped. Runs and other logs stay.',
+  },
+  revoke_offer: { title: 'Revoking the offer', help: 'Your goals are sealed on this device only.', discard: 'The offer counts as confirmed again and your goals reopen.' },
+  set_manual_unlock: { title: 'Manual unlock', help: 'The change applies on this device only.', discard: 'Manual unlock goes back to what your account has.' },
+};
+
+/** @param {{ table: string|null, rpc?: string|null }} error */
+export const errorTitle = ({ table, rpc }) => RPC[rpc]?.title ?? words(table);
+export const errorHelp = ({ rpc }) => RPC[rpc]?.help ?? null;
+export const discardWarning = ({ rpc }) => RPC[rpc]?.discard ?? 'It is removed from this device and the version in your account comes back.';
+
 const words = (table) => String(table ?? 'entry').replaceAll('_', ' ');
 
 /** @returns {{el: HTMLElement, stop: () => void}} */
@@ -47,13 +64,14 @@ export function syncStatus() {
       h('p', null, h('strong', null, statusText(status)), h('br'), h('span', { class: 'muted' }, EXPLAIN[status.state] ?? '')),
       h('p', { class: 'muted small' }, lastSynced(status.lastSyncedAt), status.queued > 0 && ` ${changes(status.queued)} waiting to send.`),
       errors.length > 0 && h('div', { class: 'rows' }, errors.map((e) => h('div', { class: 'row' },
-        h('div', { class: 'row-main' }, h('div', { class: 'row-title' }, words(e.table)), h('div', { class: 'row-meta' }, e.message)),
+        h('div', { class: 'row-main' }, h('div', { class: 'row-title' }, errorTitle(e)), h('div', { class: 'row-meta' }, e.message),
+          errorHelp(e) && h('p', { class: 'small' }, errorHelp(e), RPC[e.rpc].link && [' ', h('a', { href: RPC[e.rpc].link[1], on: { click: () => detail?.modal.close() } }, RPC[e.rpc].link[0])])),
         // Unsent changes stay on this device through a new sign-in.
         e.seq === null && /sign in again/i.test(e.message) && button({ label: 'Sign in again', small: true, onClick: () => signOut() }),
         e.seq !== undefined && e.seq !== null && button({
           label: 'Discard', kind: 'danger', small: true,
           onClick: async () => {
-            if (await confirmDialog({ title: 'Discard this change?', message: 'It is removed from this device and the saved version comes back.', confirmLabel: 'Discard change', danger: true })) await discardFailed(e.seq);
+            if (await confirmDialog({ title: 'Discard this change?', message: discardWarning(e), confirmLabel: 'Discard change', danger: true })) await discardFailed(e.seq);
           },
         })))));
   }

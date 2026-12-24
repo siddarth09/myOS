@@ -10,11 +10,27 @@ let instance = null;
 const landing = new URLSearchParams(globalThis.location?.search ?? '');
 const landingHash = new URLSearchParams((globalThis.location?.hash ?? '').replace(/^#/, ''));
 const hasSignInCode = landing.has('code');
+// supabase-js leaves this in the browser that asked for the link; the link is useless without it.
+const askedHere = hasSignInCode && storedText(`${STORAGE_KEY}-code-verifier`) !== null;
+let leavingByChoice = false;
+
+function storedText(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
 
 export const isConfigured = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
-/** Why a magic link failed ("Email link is invalid or has expired"), or null. */
-export const authLinkError = () => landing.get('error_description') ?? landingHash.get('error_description');
+/** Why the sign-in link that opened this page did not work, or null. Ask only when nobody is signed in. */
+export function authLinkError() {
+  const refused = landing.get('error_description') ?? landingHash.get('error_description');
+  if (refused) return /invalid|expired/i.test(refused) ? 'That sign-in link has expired or was already used' : refused;
+  if (!hasSignInCode) return null;
+  if (!askedHere) return 'That link was asked for in a different browser or app, so it cannot sign you in here. Open it in the browser where you typed your email, or start again in this one';
+  return navigator.onLine ? 'That sign-in link did not work' : 'You are offline, so the sign-in link could not finish';
+}
+
+/** True when the last sign-out was asked for on this page, not forced by the server or another tab. */
+export const signedOutByChoice = () => leavingByChoice;
 
 /** Requests give up after a while, so a dead connection cannot stall the sync queue. */
 function fetchWithTimeout(input, init = {}) {
@@ -72,6 +88,7 @@ export function onAuthChange(cb) {
   // Deferred: supabase-js deadlocks if a listener calls back into auth synchronously.
   const { data } = client().auth.onAuthStateChange((event, session) => setTimeout(() => {
     if (!authListeners.has(cb)) return;
+    if (event === 'SIGNED_IN') leavingByChoice = false;
     // Offline with an expired token, supabase-js reports no session although one is stored.
     cb(session ?? (event === 'SIGNED_OUT' ? null : storedSession()), event);
   }, 0));
@@ -89,12 +106,14 @@ export async function sendMagicLink(email) {
   });
   if (!error) return;
   if (error.status === 429) throw new Error('Too many sign-in emails. Wait a minute and try again.');
+  if (/signups not allowed/i.test(error.message)) throw new Error('This app is closed to new accounts. Use the email you first signed in with.');
   if (error.name === 'AuthRetryableFetchError') throw new Error('Could not reach the server. Check your connection and try again.');
   throw new Error(error.message);
 }
 
 /** Sign out on this device. Works offline. Local data stays, readable only after signing in again. */
 export async function signOut() {
+  leavingByChoice = true;
   const { error } = await client().auth.signOut({ scope: 'local' });
   if (!error) return;
   // supabase-js keeps the session when it cannot reach the server.

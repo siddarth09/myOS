@@ -8,7 +8,7 @@ import { subscribe } from './bus.js';
 import { naturalId } from './schema.js';
 import { removeRows, saveRows } from './write.js';
 import { confirmOffer, revokeOffer, setManualUnlock } from './gate-actions.js';
-import { extractOfferAI, offerFileUrl, saveOfferFile } from './files.js';
+import { discardOfferFile, extractOfferAI, offerFileUrl, saveOfferFile } from './files.js';
 import { exportJson, importJson, previewImport } from './transfer.js';
 import { resetLocal } from './sync.js';
 import { today } from './clock.js';
@@ -94,7 +94,7 @@ export const repo = {
   removeMany: removeRows,
   settings, updateSettings, gateState, checkHabit, upsertByDate,
   confirmOffer, revokeOffer, setManualUnlock,
-  saveOfferFile, offerFileUrl, extractOfferAI,
+  saveOfferFile, discardOfferFile, offerFileUrl, extractOfferAI,
   subscribe,
   exportJson, previewImport, importJson, resetLocal, today,
 };

@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <!-- Only this site, the pinned CDN and Supabase. A Supabase custom domain has to be added to connect-src. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; manifest-src 'self'; connect-src 'self' blob: https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co http://127.0.0.1:54321 ws://127.0.0.1:54321; base-uri 'none'; form-action 'self'">
   <title>Athlete OS</title>
   <meta name="description" content="Personal life operating system: six goals, one offer gate.">
   <meta name="theme-color" content="#05070A">
@@ -32,6 +34,7 @@
   <link rel="stylesheet" href="css/views/review.css">
   <link rel="stylesheet" href="css/views/settings.css">
   <link rel="stylesheet" href="css/views/money.css">
+  <link rel="stylesheet" href="css/views/diet.css">
 </head>
 <body>
   <div id="app">

@@ -3,6 +3,19 @@
  */
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/**
+ * May this go in an href or src? Judged by how the browser parses it, so "java\nscript:" does not slip through.
+ * @param {string} value @param {string} [base]
+ */
+export function isSafeUrl(value, base = globalThis.location?.href) {
+  try {
+    const { protocol, pathname } = new URL(value, base);
+    return ['http:', 'https:', 'mailto:', 'blob:'].includes(protocol) || (protocol === 'data:' && /^image\/(png|jpeg|webp|gif)[;,]/i.test(pathname));
+  } catch {
+    return false;
+  }
+}
+
 function append(el, children) {
   for (const child of children) {
     if (child === null || child === undefined || child === false || child === true) continue;
@@ -27,7 +40,7 @@ function applyProps(el, props, isSvg) {
       }
     } else if (key.startsWith('on') || key === 'innerHTML' || key === 'outerHTML' || key === 'srcdoc') {
       throw new TypeError(`h(): "${key}" is not allowed; use { on: { event: fn } } or children`);
-    } else if ((key === 'href' || key === 'src') && /^\s*(javascript|vbscript|data:text)/i.test(String(value))) {
+    } else if ((key === 'href' || key === 'src') && !isSafeUrl(String(value))) {
       continue; // a pasted link must not run script
     } else if (!isSvg && ['value', 'checked', 'selected', 'disabled', 'open'].includes(key) && key in el) {
       el[key] = value;

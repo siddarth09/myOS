@@ -5,9 +5,10 @@ import { uuid } from '../util/id.js';
 import { getDb, currentUserId } from './local.js';
 import { emitChange } from './bus.js';
 import { GATED_TABLES } from './tables.js';
-import { CHILDREN, RPC_COLUMNS, naturalId, normaliseRow, withDefaults } from './schema.js';
+import { nextPayday } from '../util/dates.js';
+import { CHILDREN, RPC_COLUMNS, naturalId, normaliseRow, toWire, withDefaults } from './schema.js';
 import { nextEditedAt } from './sync-core.js';
-import { DietError, GateError } from './errors.js';
+import { DietError, GateError, storageError } from './errors.js';
 
 const GATED_GOAL = { runs: 'half_marathon', run_plan_sessions: 'half_marathon', trek_plan_sessions: 'ebc', bike_purchase: 'bike' };
 
@@ -38,7 +39,7 @@ async function checkGate(db, table, row) {
  * Call inside a transaction that includes outbox.
  */
 export async function enqueueRow(db, table, row, { isNew, needsGate, omit = [], op = 'upsert', queuedAt }) {
-  const previous = await db.outbox.where('[table+id]').equals([table, row.id]).toArray();
+  const previous = await db.outbox.where('[table+id]').equals([table, row.id]).and((e) => e.op !== 'rpc').toArray();
   const failed = previous.filter((e) => e.status === 'failed');
   for (const entry of failed) {
     isNew ||= entry.isNew;
@@ -46,6 +47,19 @@ export async function enqueueRow(db, table, row, { isNew, needsGate, omit = [], 
   }
   if (failed.length) await db.outbox.bulkDelete(failed.map((e) => e.seq));
   await db.outbox.add({ table, id: row.id, op, row, isNew, needsGate, omit, status: 'pending', queued_at: queuedAt });
+}
+
+/**
+ * Correcting an offer the server refused to confirm: the RPC carries the whole offer, so the
+ * correction goes into it and it is sent again from its place in the queue.
+ */
+async function amendRefusedConfirm(db, row) {
+  const refused = await db.outbox.where('[table+id]').equals(['offers', row.id])
+    .and((e) => e.op === 'rpc' && e.rpc.name === 'confirm_offer' && e.status === 'failed').first();
+  if (!refused || row.deleted_at) return false;
+  const args = { ...refused.rpc.args, p_offer: toWire('offers', row), p_first_payday: row.start_date ? nextPayday(row.start_date) : null };
+  await db.outbox.update(refused.seq, { rpc: { ...refused.rpc, args }, status: 'pending', error: null });
+  return true;
 }
 
 /** Apply one partial inside the transaction. */
@@ -67,6 +81,7 @@ async function writeOne(db, userId, table, partial) {
   const needsGate = !existing && await checkGate(db, table, row);
 
   await db.table(table).put(row);
+  if (table === 'offers' && await amendRefusedConfirm(db, row)) return row;
   const omit = existing ? (RPC_COLUMNS[table] ?? []).filter((col) => !(col in patch)) : [];
   await enqueueRow(db, table, row, { isNew: !existing, needsGate, omit, op: row.deleted_at ? 'delete' : 'upsert', queuedAt: now });
 
@@ -95,7 +110,7 @@ export async function saveRows(table, partials) {
     const out = [];
     for (const partial of partials) out.push(await writeOne(db, userId, table, partial));
     return out;
-  });
+  }).catch((err) => { throw storageError(err); });
   if (rows.length) emitChange([table, ...(CHILDREN[table] ?? []).map(([child]) => child), 'outbox']);
   return rows;
 }
