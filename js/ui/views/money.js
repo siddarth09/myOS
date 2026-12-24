@@ -7,7 +7,7 @@ import { addMonths, endOfMonth, formatDay, isValidIso, startOfMonth } from '../.
 import { formatMoney, plural } from '../../util/format.js';
 import { goalProgress } from '../goal-progress.js';
 import { openSavingsGoalForm, savingsPanelById } from '../savings.js';
-import { dayName } from './habits-kit.js';
+import { dayName, groupBy } from './habits-kit.js';
 import { openCap, openCategories, openCategory, openTransaction } from './money-forms.js';
 import { openImport } from './money-import.js';
 import { live } from '../live.js';
@@ -161,7 +161,7 @@ export async function render(root, { params, repo, navigate }) {
       mount(list, emptyState({ title: 'No match', body: 'No transaction this month fits these filters.', actionLabel: 'Clear filters', onAction: () => { Object.assign(ui, { kind: 'all', category: '', text: '' }); search.value = ''; view.redraw(); } }));
       return;
     }
-    const days = Map.groupBy(rows.slice(0, ui.shown), (t) => t.date);
+    const days = groupBy(rows.slice(0, ui.shown), (t) => t.date);
     const signed = rows.reduce((sum, t) => sum + (t.kind === 'income' ? 1 : -1) * Number(t.amount), 0);
     mount(list,
       h('p', { class: 'muted small', role: 'status' }, `${plural(rows.length, 'transaction')}, ${formatMoney(Math.abs(signed))} ${signed < 0 ? 'out' : 'in'} overall`),

@@ -45,7 +45,9 @@
 .grid-12 > * { grid-column: span 12; min-width: 0; }
 .grid-12 > .stack--lg { gap: var(--s4); }  /* a column of panels keeps the grid's spacing */
 @media (min-width: 600px) {
-  .grid-12 > :is(.col-3, .col-4, .col-5, .col-6) { grid-column: span 6; }
+  .grid-12 > :is(.col-3, .col-4, .col-6) { grid-column: span 6; }
+  /* A five-column panel is made to sit beside a wider one. Here it takes the row, unless its neighbour is narrow too. */
+  .grid-12 > :is(.col-5:has(+ .col-5), .col-5 + .col-5) { grid-column: span 6; }
 }
 @media (min-width: 900px) {
   .grid-12, .grid-12 > .stack--lg { gap: var(--s5); }
@@ -129,8 +131,8 @@
 .module-header-text p { margin-top: var(--s1); color: var(--text-2); max-width: 60ch; }
 .module-header .ring { flex: none; }
 @media (max-width: 599px) {
-  .module-header { flex-wrap: wrap; }
-  .module-header-text { flex: 1 1 0; min-width: 11rem; }
+  .module-header { gap: var(--s4); }
+  .module-header-text { flex: 1 1 0; min-width: 9.5rem; }
   .module-header .btn-row { width: 100%; }
 }
 

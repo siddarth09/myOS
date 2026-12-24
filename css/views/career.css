@@ -50,6 +50,8 @@
   .reply-table :is(th, td) { padding-right: var(--s2); }
   .career-funnel .stat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
 }
+@media (max-width: 359px) { .reply-table { font-size: var(--fs-sm); } .reply-table :is(th, td) { padding-right: 2px; } }
+@media (pointer: coarse) { .status-select { font-size: 1rem; } } /* smaller text makes iPhones zoom in */
 .funnel-note { white-space: nowrap; }
 /* Long job titles would make a column of cards very tall; the full title is in the dialog. */
 .board-card .app-open > .muted { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

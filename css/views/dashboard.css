@@ -53,7 +53,8 @@
 .streak-ticks > [data-state="off"] { background: var(--tick-off); height: 6px; align-self: center; }
 .streak-count { text-align: right; white-space: nowrap; }
 .streak-count strong { font-family: var(--font-display); font-weight: 500; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
-@media (min-width: 600px) {
+/* Side by side only where the column is wide enough: not beside the dial on a small laptop or tablet. */
+@media (min-width: 600px) and (max-width: 899px), (min-width: 1180px) {
   .streak { grid-template-columns: minmax(0, 1fr) auto 8rem; }
   .streak-ticks { grid-column: 2; grid-row: 1; }
 }

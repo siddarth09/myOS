@@ -234,6 +234,29 @@ try {
     assert.equal((await inDb('applications', user)).length, 2);
   });
 
+  await check('every page and the dialogs fit small phones, a phone on its side, tablets and big screens', { device: DESK, unlocked: true }, async ({ page }) => {
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    for (const [width, height] of [[320, 568], [844, 390], [768, 1024], [1024, 768], [1920, 1080]]) {
+      await page.setViewportSize({ width, height });
+      for (const route of ROUTES) {
+        await page.go(route);
+        assert.ok(await sideways() <= 1, `${route} scrolls sideways at ${width} px`);
+      }
+      const rail = await page.locator('.tabbar').evaluate((el) => (getComputedStyle(el).display === 'none' ? 'none' : el.clientHeight > el.clientWidth ? 'left' : 'bottom'));
+      assert.equal(rail, { 320: 'bottom', 844: 'left', 768: 'bottom' }[width] ?? 'none', `tabs at ${width} px`);
+      await page.go('money');
+      await page.press('Log expense');
+      const dialog = page.locator('dialog[open]').last();
+      const submit = dialog.getByRole('button', { name: 'Log expense', exact: true });
+      await submit.scrollIntoViewIfNeeded();
+      const box = await submit.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= width && box.y + box.height <= height, `the form's button can be reached at ${width} px`);
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/dialog-${width}.png` });
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'detached' }).catch(() => {});
+    }
+  });
+
   await check('quick log ticks habits once, on one device', { device: PHONE, unlocked: true }, async ({ page, user, another }) => {
     const second = await another(DESK);
     await page.go('dashboard');

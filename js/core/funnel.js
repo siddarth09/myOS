@@ -46,7 +46,11 @@ export function lastTouch(application, events = []) {
  */
 export function trackApplications(applications, events, { todayIso, coldAfter }) {
   const limit = Number(coldAfter) > 0 ? Number(coldAfter) : DEFAULT_COLD_DAYS;
-  const byApplication = Map.groupBy(live(events), (e) => e.application_id);
+  const byApplication = new Map(); // Map.groupBy is missing on phones from before 2024
+  for (const e of live(events)) {
+    if (!byApplication.has(e.application_id)) byApplication.set(e.application_id, []);
+    byApplication.get(e.application_id).push(e);
+  }
   return live(applications).map((a) => {
     const own = byApplication.get(a.id) ?? [];
     const touched = lastTouch(a, own);

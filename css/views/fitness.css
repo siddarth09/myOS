@@ -39,7 +39,7 @@
 
 .workout-sets { display: grid; gap: var(--s1); font-variant-numeric: tabular-nums; }
 .workout-more { display: inline-flex; align-items: center; gap: var(--s1); min-height: 32px; padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; cursor: pointer; }
-.workout-more::before { content: "›" / ""; display: inline-block; width: 0.8em; color: var(--cyan); }
+.workout-more::before { content: "›"; content: "›" / ""; display: inline-block; width: 0.8em; color: var(--cyan); }
 .workout-more[aria-expanded="true"]::before { rotate: 90deg; }
 .workout-list { display: grid; gap: var(--s2); margin: var(--s1) 0 var(--s2); padding: 0; list-style: none; }
 .workout-list li { display: grid; }
