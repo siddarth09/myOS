@@ -1,24 +1,28 @@
 /** Career: the pipeline, follow-ups, weekly targets and outreach (CLAUDE.md §7.2). */
 import { h, mount } from '../dom.js';
 import { barChart, button, dataRow, emptyState, moduleHeader, panel, progressBar, toast } from '../components/index.js';
-import { careerProgress } from '../../core/progress.js';
+import { careerStage } from '../../core/progress.js';
 import { addDays, endOfWeek, formatDay, formatRange, startOfWeek } from '../../util/dates.js';
-import { dueText, followUpDue, inPlay, markFollowedUp, openApplicationForm, outreachDue } from '../applications.js';
+import { coldAfter, dueText, followUpDue, inPlay, openApplicationForm, outreachDue, trackedApplications } from '../applications.js';
+import { goalProgress } from '../goal-progress.js';
 import { pipeline } from './career-board.js';
 import { companiesPanel, markOutreachFollowedUp, openOutreachForm, outreachPanel } from './career-outreach.js';
+import { conversationsPanel, followedUp, worthPanel } from './career-people.js';
+import { funnelPanel } from './career-funnel.js';
 import { viewStyle } from '../live.js';
 
-const TABLES = ['applications', 'companies', 'outreach', 'settings', 'offers'];
+const TABLES = ['applications', 'application_events', 'companies', 'outreach', 'settings', 'offers'];
 const CHART_WEEKS = 8;
 
 async function load(repo) {
-  const [state, applications, companies, outreach] = await Promise.all([
-    repo.gateState(), repo.list('applications', { orderBy: 'applied_on', desc: true }),
-    repo.list('companies', { orderBy: 'name' }), repo.list('outreach', { orderBy: 'sent_on', desc: true }),
+  const today = repo.today();
+  const [state, applications, companies, outreach, progress] = await Promise.all([
+    repo.gateState(), trackedApplications(repo, today, { orderBy: 'applied_on', desc: true }),
+    repo.list('companies', { orderBy: 'name' }), repo.list('outreach', { orderBy: 'sent_on', desc: true }), goalProgress(repo, 'career'),
   ]);
   const names = new Map(companies.map((c) => [c.id, c.name]));
   return {
-    settings: state.settings ?? {}, offer: state.offer, companies, outreach, today: repo.today(),
+    settings: state.settings ?? {}, offer: state.offer, companies, outreach, today, progress, coldDays: coldAfter(state.settings),
     applications: applications.map((a) => ({ ...a, company: names.get(a.company_id) ?? 'No company' })),
     nameOf: (id) => names.get(id),
   };
@@ -30,7 +34,7 @@ const signature = (data) => JSON.stringify(data, (key, value) => (['updated_at',
 /** @param {HTMLElement} root @param {{ repo: object, navigate: Function }} ctx */
 export async function render(root, { repo, navigate }) {
   const [data] = await Promise.all([load(repo), viewStyle('career')]);
-  const ui = { filter: 'open', query: '', navigate, repo };
+  const ui = { filter: 'open', query: '', expanded: new Set(), navigate, repo };
   const view = h('div', { class: 'stack stack--lg career' });
   let drawn = signature(data);
   draw(view, data, ui);
@@ -45,8 +49,12 @@ export async function render(root, { repo, navigate }) {
     drawn = sign;
     keepingFocus(view, () => draw(view, next, ui));
   };
-  const off = repo.subscribe(TABLES, () => refresh().catch(() => toast('Career could not refresh. Reload the page.', { kind: 'error' })));
-  return () => { turn = -1; off(); ui.cleanup?.(); };
+  const update = () => refresh().catch(() => toast('Career could not refresh. Reload the page.', { kind: 'error' }));
+  const off = repo.subscribe(TABLES, update);
+  // A new day makes follow-ups due and applications cold while the page sits open.
+  const onVisible = () => { if (document.visibilityState === 'visible') update(); };
+  document.addEventListener('visibilitychange', onVisible);
+  return () => { turn = -1; off(); document.removeEventListener('visibilitychange', onVisible); ui.cleanup?.(); };
 }
 
 /** Redraw without losing the control in use or its half-typed search. */
@@ -57,7 +65,8 @@ function keepingFocus(view, redraw) {
   redraw();
   if (!key) return;
   const again = view.querySelector(`[data-focus="${CSS.escape(key)}"]`);
-  again?.focus({ preventScroll: true });
+  // The row may be gone, as after a follow-up on a cold one.
+  (again ?? view.querySelector('h1')).focus({ preventScroll: true });
   if (caret !== undefined && caret !== null) again?.setSelectionRange?.(caret, caret);
 }
 
@@ -65,9 +74,10 @@ function draw(view, data, ui) {
   ui.cleanup?.();
   const { repo, navigate } = ui;
   const { applications, outreach, offer, today } = data;
-  const open = applications.filter(inPlay);
+  const open = applications.filter((a) => inPlay(a) && !a.cold);
+  const cold = applications.filter((a) => a.cold).length;
   const dueRows = [
-    ...applications.filter((a) => followUpDue(a, today)).map((a) => ({ on: a.next_follow_up_on, row: applicationDue(a, data, repo) })),
+    ...applications.filter((a) => followUpDue(a, today) && !a.conversation).map((a) => ({ on: a.next_follow_up_on, row: applicationDue(a, data, repo) })),
     ...outreach.filter((o) => outreachDue(o, today)).map((o) => ({ on: o.follow_up_on, row: outreachDueRow(o, data, repo) })),
   ].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
 
@@ -77,8 +87,8 @@ function draw(view, data, ui) {
       title: 'Career',
       subtitle: offer
         ? `Offer confirmed: ${[offer.role, offer.company].filter(Boolean).join(' at ')}.`
-        : `${open.length || 'No'} ${open.length === 1 ? 'application' : 'applications'} in play. Target: a humanoid robotics role.`,
-      ring: { value: careerProgress({ applications, gateOffer: offer }) },
+        : `${open.length || 'No'} ${open.length === 1 ? 'application' : 'applications'} in play${cold ? `, ${cold} gone cold` : ''}. Target: a humanoid robotics role.`,
+      ring: { value: data.progress, sub: data.progress === 100 ? 'Hired' : careerStage({ applications, gateOffer: offer }).label },
       actions: [
         { label: 'Add application', icon: 'plus', onClick: () => openApplicationForm(repo) },
         offer
@@ -86,7 +96,10 @@ function draw(view, data, ui) {
           : { label: 'I got the offer', icon: 'offer', kind: 'violet', onClick: () => navigate('offer', ['offer', 'interview'].includes(best?.status) ? { application: best.id } : {}) },
       ],
     }),
+    !offer && conversationsPanel(data, repo),
+    !offer && worthPanel(data, repo),
     dueRows.length > 0 && panel({ title: `Follow-ups due (${dueRows.length})`, class: 'career-due' }, h('div', { class: 'rows' }, dueRows.map((d) => d.row))),
+    funnelPanel(data),
     pipeline(data, ui),
     h('div', { class: 'grid-12' }, h('div', { class: 'col-5' }, weekPanel(data, navigate)), h('div', { class: 'col-7' }, outreachPanel(data, repo))),
     companiesPanel(data, repo));
@@ -112,7 +125,7 @@ const nudgeButton = (label, onClick, focus) => {
 function applicationDue(a, { today }, repo) {
   return dataRow({
     title: a.company, meta: `${a.role ?? 'Application'} · ${dueText(a.next_follow_up_on, today)}`, due: true,
-    value: nudgeButton('Followed up', () => save(markFollowedUp(repo, a), 'Logged. Next follow-up in a week.'), `nudge-${a.id}`),
+    value: nudgeButton('Followed up', () => followedUp(repo, a), `nudge-${a.id}`),
     onEdit: () => openApplicationForm(repo, a),
   });
 }

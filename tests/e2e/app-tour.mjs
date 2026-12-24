@@ -489,8 +489,10 @@ try {
     await page.fillIn({ confirm: 'figure' });
     await page.confirm('Revoke offer');
     await page.getByText('3 goals are sealed until you confirm an offer.').waitFor();
-    await page.go('mind');
+    await page.go('ebc');
     await page.locator('.sealed-view').first().waitFor();
+    await page.go('mind');
+    await page.getByRole('button', { name: 'Log practice' }).first().waitFor();
     assert.equal((await page.repo('list', 'meditation_sessions')).length, 1, 'logs are kept');
     await confirmOffer('Apptronik', '2027-03-01');
     await page.synced();

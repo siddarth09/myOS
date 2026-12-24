@@ -33,3 +33,7 @@ Append-only log. Newest at the bottom.
 - **Password sign-in is the main way in**, at Sid's request, because Supabase's built-in email allows only a few messages an hour. The emailed link stays as the first sign-in and the fallback. This replaces magic-link-only from CLAUDE.md §2 and §9.
 - **Only the bike, the half marathon and Everest wait for the offer** (Sid's decision, 2026-12-24). Money, diet, habits, fitness and mind are daily life and are open from day one.
 - **`settings.monthly_cap`** limits all spending in a month; category budgets sit under it.
+- **Career shows conversion, not only volume** (2026-12-24): furthest stage reached, replies by kind of company, and live conversations. No percentage is shown for fewer than 10 applications. An interview without a screen counts as having passed the screen.
+- **Cold applications:** no contact for more than `settings.cold_after_days` (21) and no follow-up planned. Derived, never stored: a cold application keeps its status, stops asking for follow-ups, and comes back when something happens. Closing it is Sid's click: "They said no" (rejected) or "No reply" (withdrawn, not a reply).
+- **`goals.progress_pct` is saved when a page shows the goal** and the stored number differs.
+- **Revoking an offer reseals only the gated goals**; Mind and the other daily goals stay open.

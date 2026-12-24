@@ -12,12 +12,27 @@ const recentDays = (days, todayIso) => {
   return [...new Set(days)].filter((iso) => iso >= from && iso <= todayIso);
 };
 
-/** Any application 10, screen 30, interview (or an unconfirmed offer) 60, confirmed offer 100. */
-export function careerProgress({ applications, gateOffer }) {
-  if (gateOffer) return 100;
-  const steps = { screen: 30, interview: 60, offer: 60 };
-  return live(applications).reduce((best, a) => Math.max(best, steps[a.status] ?? 10), 0);
+/** Value and name of each career stage; the second name is for when every application there has gone cold. */
+const CAREER_STAGES = {
+  offer: [60, 'Offer in hand', 'Offer in hand'], interview: [60, 'Interviewing', 'Interviewed'],
+  screen: [30, 'Screening', 'Screened'], applied: [10, 'Applied', 'Applied'],
+};
+
+/**
+ * Any application 10, screen 30, interview (or an unconfirmed offer) 60, confirmed offer 100, with the stage in words.
+ * @param {{ applications: object[], gateOffer?: object|null }} o rows may carry `cold` from core/funnel.js
+ * @returns {{ value: number, label: string }}
+ */
+export function careerStage({ applications, gateOffer }) {
+  if (gateOffer) return { value: 100, label: 'Hired' };
+  const rows = live(applications);
+  if (!rows.length) return { value: 0, label: 'Not started' };
+  const top = ['offer', 'interview', 'screen'].find((status) => rows.some((a) => a.status === status)) ?? 'applied';
+  const [value, now, before] = CAREER_STAGES[top];
+  return { value, label: rows.some((a) => a.status === top && !a.cold) ? now : before };
 }
+
+export const careerProgress = (state) => careerStage(state).value;
 
 /** Research 20, shortlist 30, savings 40, purchase 10. Buying the bike completes the goal whatever was saved. */
 export function bikeProgress({ bikes, savedAmount, targetAmount, purchased }) {

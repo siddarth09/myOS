@@ -19,3 +19,37 @@
 .company { display: flex; align-items: center; border-bottom: 1px solid var(--line); min-height: 60px; }
 .company-open { display: grid; gap: 2px; flex: 1; min-width: 0; min-height: var(--tap); padding-block: var(--s2); }
 .company-open:hover .app-company { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+
+/* Conversations and cold applications: text, then two actions; the actions drop below the text when tight */
+.career-live { border-color: rgba(46, 230, 255, 0.3); }
+.person-row { flex-wrap: wrap; gap: var(--s2) var(--s4); padding-block: var(--s3); }
+.person-row .app-open { flex: 1 1 14rem; }
+.person-note { color: var(--text-1); }
+.cold-section { padding-top: var(--s4); border-top: 1px solid var(--line); }
+.cold-rows .person-note { color: var(--text-2); }
+@media (min-width: 900px) {
+  .cold-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s6); }
+  .cold-rows > .row:nth-child(2) { border-top: 0; }
+  .career-search { max-width: 22rem; }
+}
+.more-row { padding-top: var(--s3); }
+
+/* Funnel */
+.funnel-summary { max-width: 68ch; }
+.funnel { display: grid; gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+.funnel-row { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr) 2.25rem 6.75rem; align-items: center; gap: var(--s3); min-height: 24px; }
+.funnel-track { display: block; height: 16px; border-left: 1px solid rgba(140, 170, 200, 0.32); }
+.funnel-bar { display: block; height: 100%; min-width: 3px; border-radius: 0 4px 4px 0; background: var(--chart-cyan); }
+.funnel-count { font-family: var(--font-display); font-weight: 500; text-align: right; }
+.reply-table { width: 100%; }
+.reply-table tbody + tbody > tr:first-child > * { border-top: 1px solid var(--line-strong); }
+.reply-table tbody th { color: var(--text-1); font-weight: 400; white-space: normal; }
+.reply-table :is(th, td) { padding-block: var(--s2); }
+@media (max-width: 599px) {
+  .funnel-row { grid-template-columns: 4.25rem minmax(0, 1fr) 1.5rem 6.25rem; gap: var(--s2); }
+  .reply-table :is(th, td) { padding-right: var(--s2); }
+  .career-funnel .stat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+}
+.funnel-note { white-space: nowrap; }
+/* Long job titles would make a column of cards very tall; the full title is in the dialog. */
+.board-card .app-open > .muted { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

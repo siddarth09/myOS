@@ -1,4 +1,4 @@
-/** Loads the rows each goal needs and hands them to core/progress.js. */
+/** Loads the rows each goal needs, hands them to core/progress.js, and keeps goals.progress_pct equal to the result. */
 import {
   bikeProgress, careerProgress, ebcProgress, fitnessMindProgress, halfProgress, lifeAdminProgress,
 } from '../core/progress.js';
@@ -58,13 +58,49 @@ async function progressFor(repo, key, state) {
   return LOADERS[key] ? LOADERS[key](repo, state, repo.today()) : 0;
 }
 
+const SAVE_AFTER_MS = 1200; // past the ring animation, and one save for a burst of changes
+const stale = new Set();
+let timer = null;
+
+const goalToSave = (state, key, value) => state.goals.find((g) => g.key === key && g.status === 'active' && Number(g.progress_pct) !== value);
+
+/**
+ * Save the progress of the goals whose stored number was out of date. It is computed again here, so what is
+ * saved is never older than the rows, and a goal that already agrees is not written: the redraw that follows
+ * a save finds nothing to save.
+ */
+async function saveProgress(repo) {
+  const keys = [...stale];
+  stale.clear();
+  try {
+    if (!await repo.isLoaded()) return; // rows are still downloading; the next look computes it again
+    const state = await repo.gateState();
+    for (const key of keys) {
+      const value = await progressFor(repo, key, state);
+      const goal = goalToSave(state, key, value);
+      if (goal) await repo.save('goals', { id: goal.id, progress_pct: value });
+    }
+  } catch (err) {
+    if (!/sign in/i.test(err?.message ?? '')) console.error('Goal progress was not saved', err);
+  }
+}
+
+function keep(repo, state, key, value) {
+  if (!goalToSave(state, key, value)) return value;
+  stale.add(key);
+  clearTimeout(timer);
+  timer = setTimeout(saveProgress, SAVE_AFTER_MS, repo);
+  return value;
+}
+
 /** @param {object} repo @param {string} goalKey @returns {Promise<number>} 0 to 100 */
 export async function goalProgress(repo, goalKey) {
-  return progressFor(repo, goalKey, await repo.gateState());
+  const state = await repo.gateState();
+  return keep(repo, state, goalKey, await progressFor(repo, goalKey, state));
 }
 
 /** @returns {Promise<Record<string, number>>} progress of every goal by key */
 export async function allGoalProgress(repo) {
   const state = await repo.gateState();
-  return Object.fromEntries(await Promise.all(Object.keys(LOADERS).map(async (key) => [key, await progressFor(repo, key, state)])));
+  return Object.fromEntries(await Promise.all(Object.keys(LOADERS).map(async (key) => [key, keep(repo, state, key, await progressFor(repo, key, state))])));
 }

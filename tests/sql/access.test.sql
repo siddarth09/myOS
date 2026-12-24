@@ -1,9 +1,10 @@
 -- Row level security, grants, and cross-user references, on every table.
-select test.eq(count(*)::int, 34, 'all 34 tables exist') from pg_tables where schemaname = 'public';
+-- 35 synced tables, plus health_connections, which holds API keys and is for the server alone.
+select test.eq(count(*)::int, 36, 'all 36 tables exist') from pg_tables where schemaname = 'public';
 select test.eq(count(*)::int, 0, 'every table has RLS on') from pg_class c
   where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity;
-select test.eq(count(*)::int, 34, 'one policy per table') from pg_policies where schemaname = 'public';
-select test.eq(count(*)::int, 34, 'every table is in the realtime publication') from pg_publication_tables
+select test.eq(count(*)::int, 35, 'one policy per synced table') from pg_policies where schemaname = 'public' and tablename <> 'health_connections';
+select test.eq(count(*)::int, 35, 'every synced table is in the realtime publication') from pg_publication_tables
   where pubname = 'supabase_realtime' and schemaname = 'public';
 select test.eq(count(*)::int, 0, 'anon has no table privilege of any kind') from pg_tables t,
   unnest(array['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger']) p
@@ -17,7 +18,14 @@ select test.eq(count(*)::int, 0, 'no function is security definer or lacks a fix
   where pronamespace in ('public'::regnamespace, 'private'::regnamespace)
     and (prosecdef or not coalesce('search_path=""' = any (proconfig), false));
 
+select test.eq(count(*)::int, 0, 'health_connections has no policy') from pg_policies where tablename = 'health_connections';
+select test.eq(count(*)::int, 0, 'health_connections is not broadcast') from pg_publication_tables where tablename = 'health_connections';
+insert into public.health_connections (user_id, provider, secret) values ('aaaaaaaa-0000-4000-8000-000000000001', 'hevy', '{"api_key":"k"}');
+
 select test.login('a');
+select test.fails('select * from public.health_connections', '42501', 'not even the owner can read a stored key');
+select test.fails($$insert into public.health_connections (user_id, provider) values ('aaaaaaaa-0000-4000-8000-000000000001', 'google_health')$$, '42501', 'the client cannot store a key');
+select test.fails($$update public.health_connections set secret = '{}'$$, '42501', 'the client cannot change a key');
 select test.seed();
 insert into public.companies (id, name) values ('c0000000-0000-4000-8000-000000000001', 'A Robotics');
 insert into public.applications (id, company_id) values ('c0000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000001');
@@ -27,14 +35,14 @@ select test.login('b');
 do $$
 declare t text; n int;
 begin
-  for t in select tablename from pg_tables where schemaname = 'public' loop
+  for t in select tablename from pg_tables where schemaname = 'public' and tablename <> 'health_connections' loop
     execute format('select count(*) from public.%I', t) into n;
     if n <> 0 then raise exception 'not ok - b reads % rows of %', n, t; end if;
     execute format('update public.%I set deleted_at = now()', t);
     get diagnostics n = row_count;
     if n <> 0 then raise exception 'not ok - b updates % rows of %', n, t; end if;
   end loop;
-  raise notice 'ok - b reads and updates no row of any table';
+  raise notice 'ok - b reads and updates no row of any synced table';
 end $$;
 select test.fails($$insert into public.companies (user_id, name) values ('aaaaaaaa-0000-4000-8000-000000000001', 'X')$$, '42501', 'b cannot insert as a');
 select test.fails($$insert into public.companies (id, name) values ('c0000000-0000-4000-8000-000000000001', 'Taken')
@@ -55,7 +63,7 @@ select test.login('anon');
 do $$
 declare t text;
 begin
-  foreach t in array array['settings', 'offers', 'journal_entries', 'transactions'] loop
+  foreach t in array array['health_connections', 'settings', 'offers', 'journal_entries', 'transactions'] loop
     perform test.fails(format('select * from public.%I', t), '42501', 'anon cannot read ' || t);
   end loop;
 end $$;

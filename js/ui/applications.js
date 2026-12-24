@@ -2,6 +2,7 @@
 import { h, nextId } from './dom.js';
 import { confirmDialog, dataRow, formModal, toast } from './components/index.js';
 import { plural } from '../util/format.js';
+import { DEFAULT_COLD_DAYS, trackApplications } from '../core/funnel.js';
 import { addDays, diffDays, formatDay, startOfWeek, endOfWeek } from '../util/dates.js';
 
 export const STATUSES = [
@@ -18,8 +19,29 @@ export const FOLLOW_UP_DAYS = 7;
 export const statusLabel = (status) => STATUSES.find((s) => s.value === status)?.label ?? status;
 /** Still waiting on the company, so follow-ups apply. */
 export const inPlay = (application) => IN_PLAY.includes(application.status);
-export const followUpDue = (application, todayIso) => inPlay(application) && Boolean(application.next_follow_up_on) && application.next_follow_up_on <= todayIso;
+/** Pass rows from trackedApplications(): one that has gone cold no longer asks for a follow-up. */
+export const followUpDue = (application, todayIso) => inPlay(application) && !application.cold && Boolean(application.next_follow_up_on) && application.next_follow_up_on <= todayIso;
 export const outreachDue = (row, todayIso) => !row.replied && Boolean(row.follow_up_on) && row.follow_up_on <= todayIso;
+
+export const coldAfter = (settings) => Number(settings?.cold_after_days) || DEFAULT_COLD_DAYS;
+
+/** Every application with what core/funnel.js derives from its history: reached, reply, quietDays, cold, conversation. */
+export async function trackedApplications(repo, todayIso, query) {
+  const [settings, applications, events] = await Promise.all([repo.settings(), repo.list('applications', query), repo.list('application_events')]);
+  return trackApplications(applications, events, { todayIso, coldAfter: coldAfter(settings) });
+}
+
+/** Applications and messages waiting for a follow-up today. */
+export async function followUpsDue(repo, todayIso) {
+  const [applications, outreach] = await Promise.all([trackedApplications(repo, todayIso), repo.list('outreach')]);
+  return applications.filter((a) => followUpDue(a, todayIso)).length + outreach.filter((o) => outreachDue(o, todayIso)).length;
+}
+
+/** "Last contact today" or "12 days since last contact". */
+export const quietText = ({ quietDays: n }) => (n === null ? 'No contact logged' : n === 0 ? 'Last contact today' : `${plural(n, 'day')} since last contact`);
+
+/** Interviews before screens, then the longest silence first. */
+export const byStageThenQuiet = (a, b) => (b.status === 'interview') - (a.status === 'interview') || (b.quietDays ?? 0) - (a.quietDays ?? 0);
 
 /** "due today", "3 days overdue" or "Tue, Jan 5". */
 export function dueText(iso, todayIso) {
@@ -37,12 +59,12 @@ export async function findOrCreateCompany(repo, name) {
   return known ?? repo.save('companies', { name: name.trim().replace(/\s+/g, ' '), tier: 2, is_humanoid: false });
 }
 
-/** Days of an application that follow from a new status. Contact dates never move backwards. */
+/** Days of an application that follow from a new status. Contact dates never move backwards, and withdrawing is not contact. */
 export function statusPatch(application, status, onIso) {
-  const contact = application.last_contact_on;
+  const contact = application.last_contact_on ?? null;
   return {
     status,
-    last_contact_on: contact && contact > onIso ? contact : onIso,
+    last_contact_on: status === 'withdrawn' || (contact && contact > onIso) ? contact : onIso,
     next_follow_up_on: IN_PLAY.includes(status) ? addDays(onIso, FOLLOW_UP_DAYS) : null,
   };
 }
@@ -61,10 +83,12 @@ export async function changeStatus(repo, application, status) {
   };
 }
 
-/** Record a nudge: contact today, next one in a week. */
-export function markFollowedUp(repo, application) {
+/** Record a nudge: contact today, next one in a week. @returns {Promise<() => Promise<object>>} undo */
+export async function markFollowedUp(repo, application) {
+  const { id, last_contact_on = null, next_follow_up_on = null } = application;
   const on = repo.today();
-  return repo.save('applications', { id: application.id, last_contact_on: on, next_follow_up_on: addDays(on, FOLLOW_UP_DAYS) });
+  await repo.save('applications', { id, last_contact_on: on, next_follow_up_on: addDays(on, FOLLOW_UP_DAYS) });
+  return () => repo.save('applications', { id, last_contact_on, next_follow_up_on });
 }
 
 /** Offer company names while typing, and say when a new one will be created. */
@@ -188,12 +212,13 @@ export async function weekCounts(repo, todayIso) {
 }
 
 /**
- * The one career thing to do next: overdue follow-ups first, then the weekly gap.
+ * The one career thing to do next: follow-ups due, with live conversations ahead of the rest; then a
+ * conversation with no next step planned; then the weekly gap.
  * @returns {Promise<{kind:'follow_up'|'target'|'clear', title:string, detail:string, application?:object, outreach?:object}>}
  */
 export async function nextCareerAction(repo, todayIso) {
   const [{ offer }, applications, outreach, companies, week] = await Promise.all([
-    repo.gateState(), repo.list('applications'), repo.list('outreach'), repo.list('companies'), weekCounts(repo, todayIso),
+    repo.gateState(), trackedApplications(repo, todayIso), repo.list('outreach'), repo.list('companies'), weekCounts(repo, todayIso),
   ]);
   if (offer) {
     return {
@@ -205,11 +230,18 @@ export async function nextCareerAction(repo, todayIso) {
   const due = [
     ...applications.filter((a) => followUpDue(a, todayIso)).map((a) => ({ on: a.next_follow_up_on, application: a, who: nameOf(a.company_id) ?? 'the company', what: a.role })),
     ...outreach.filter((o) => outreachDue(o, todayIso)).map((o) => ({ on: o.follow_up_on, outreach: o, who: o.person, what: nameOf(o.company_id) })),
-  ].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
+  ].sort((a, b) => Boolean(b.application?.conversation) - Boolean(a.application?.conversation) || (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
   if (due.length) {
     const [{ on, who, what, ...subject }] = due;
     const more = due.length > 1 ? `${plural(due.length - 1, 'more follow-up')} waiting` : null;
     return { kind: 'follow_up', title: `Follow up with ${who}`, detail: [what, dueText(on, todayIso), more].filter(Boolean).join(' · '), ...subject };
+  }
+  const [adrift] = applications.filter((a) => a.conversation && !a.next_follow_up_on).sort(byStageThenQuiet);
+  if (adrift) {
+    return {
+      kind: 'follow_up', title: `Plan the next step with ${nameOf(adrift.company_id) ?? 'the company'}`, application: adrift,
+      detail: [adrift.role, statusLabel(adrift.status), quietText(adrift), 'no follow-up set'].filter(Boolean).join(' · '),
+    };
   }
   const gaps = [
     [week.applicationTarget - week.applications, 'application'],
