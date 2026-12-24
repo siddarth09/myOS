@@ -1,0 +1,10 @@
+.practices { display: grid; }
+.practice { display: flex; align-items: center; gap: var(--s3); min-height: 68px; padding: var(--s2) 0; border-top: 1px solid var(--line); }
+.practice:first-child { border-top: 0; }
+.practice > svg { color: var(--text-3); }
+.practice.is-done > svg, .practice-done > svg { color: var(--violet-text); }
+.practice-text { flex: 1; min-width: 0; }
+.practice-text h3 { font-family: var(--font-body); letter-spacing: 0; }
+.practice-done { display: flex; align-items: center; gap: var(--s2); }
+.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
+.clamp--journal { -webkit-line-clamp: 6; }
