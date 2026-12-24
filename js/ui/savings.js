@@ -112,7 +112,7 @@ function content(repo, data, refresh) {
   const { goal, rows, saved, target, currency, open } = data;
   const hasTarget = Number(target) > 0;
   return [
-    h('div', { class: 'split' },
+    h('div', { class: 'stat-row' },
       stat({ label: 'Saved', value: formatMoney(saved, currency), note: hasTarget ? `of ${formatMoney(target, currency)}` : 'No target set' }),
       hasTarget && saved < target && stat({ label: 'Still to go', value: formatMoney(target - saved, currency) })),
     hasTarget && progressBar({ value: saved, max: target, color: saved >= target ? 'ok' : 'cyan', label: `${goal.title} savings`, valueText: `${formatMoney(saved, currency)} of ${formatMoney(target, currency)}` }),

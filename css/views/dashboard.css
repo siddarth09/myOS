@@ -1,0 +1,64 @@
+/* Today. The dial leads; what to do next sits beside it. */
+.dash-head h1 { text-wrap: balance; }
+.dash-head p { margin-top: var(--s1); }
+
+.dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.dash-dial { display: grid; justify-items: center; gap: var(--s3); min-width: 0; }
+.dash-dial .goal-cluster { width: 100%; grid-template-columns: minmax(0, 1fr); }
+.dash-gain { max-width: 40ch; text-align: center; text-wrap: balance; }
+.text-button { display: inline-flex; align-items: center; min-height: 32px; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; color: var(--text-1); }
+.text-button:hover { text-decoration-color: currentColor; }
+@media (pointer: coarse) { .text-button { min-height: var(--tap); } }
+
+@media (min-width: 900px) {
+  .dash { grid-template-columns: minmax(300px, 440px) minmax(0, 1fr); gap: var(--s6); }
+  /* Left column: the dial, its readouts, the score history. Right: what to do today, then the streaks. */
+  .dash { grid-template-areas: "dial now" "readouts now" "history now"; grid-template-rows: auto auto minmax(0, 1fr); }
+  .dash-dial { grid-area: dial; }
+  .dash-now { grid-area: now; }
+  .dash-readouts { grid-area: readouts; }
+  .dash-history { grid-area: history; }
+}
+
+.week-note { padding-left: var(--s4); border-left: 2px solid var(--violet); max-width: 70ch; }
+.week-note p { white-space: pre-line; }
+
+/* Next step */
+.next-step h2 { font-size: var(--fs-xl); letter-spacing: -0.02em; }
+@media (max-width: 599px) { .next-step h2 { font-size: 1.375rem; } }
+.next-step-head p { margin-top: var(--s1); }
+.week-meters { display: grid; gap: var(--s3) var(--s5); }
+@media (min-width: 480px) { .week-meters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Habits */
+.today-habits .habit-check-name > .small { font-weight: 400; }
+.count-tap { display: flex; flex: 1; align-items: center; gap: var(--s3); min-width: 0; min-height: var(--tap); }
+.count-dial { display: grid; place-items: center; flex: none; min-width: 40px; height: 32px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: var(--radius-chip); font-family: var(--font-display); font-weight: 500; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.count-tap:hover .count-dial { background: var(--bg-3); }
+.is-done .count-dial { border-color: var(--cyan); background: var(--cyan-wash); }
+.with-icon { display: flex; align-items: center; gap: var(--s2); }
+
+/* Training */
+.session { display: grid; gap: var(--s2); }
+.session + .session { padding-top: var(--s4); border-top: 1px solid var(--line); }
+.session-title { font-size: var(--fs-lg); }
+.session-amount { margin-left: var(--s3); color: var(--text-2); font-weight: 500; }
+
+/* Streaks */
+.streak { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s1) var(--s4); padding: var(--s3) 0; border-top: 1px solid var(--line); }
+.streak:first-child { border-top: 0; }
+.streak-ticks { display: flex; gap: 6px; grid-column: 1 / -1; grid-row: 2; }
+.streak-ticks > span { width: 4px; height: 18px; border-radius: 1px; background: var(--sealed); }
+.streak-ticks > [data-state="done"] { background: var(--cyan); }
+.streak-ticks > [data-state="off"] { background: var(--tick-off); height: 6px; align-self: center; }
+.streak-count { text-align: right; white-space: nowrap; }
+.streak-count strong { font-family: var(--font-display); font-weight: 500; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+@media (min-width: 600px) {
+  .streak { grid-template-columns: minmax(0, 1fr) auto 8rem; }
+  .streak-ticks { grid-column: 2; grid-row: 1; }
+}
+
+/* Score breakdown */
+.score-total-value { font-family: var(--font-display); font-weight: 500; font-size: var(--fs-metric); line-height: 1; letter-spacing: -0.05em; }
+.score-part { display: grid; gap: var(--s1); }
+.score-part-rule { flex: 1 1 14rem; }

@@ -18,3 +18,7 @@ Append-only log. Newest at the bottom.
 - **Any run logged on race day** completes the half marathon goal.
 - **Opening the gate leaves paused goals paused.** Sealing re-seals active and paused goals; done goals never change.
 - **Trek and race overlap** on the default dates (trek Oct 15, race Nov 7, 2027). The app warns; the dates are Sid's to choose.
+- **Career leaves the daily score once an offer is confirmed**, since there is no application target left to meet.
+- **Two planned sessions in one day:** training needs both for full marks.
+- **Unlocking does not rewrite earlier days' scores.** They stand as scored at the time.
+- **Runs count as workouts** in fitness and mind progress.

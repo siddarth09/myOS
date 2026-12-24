@@ -1,0 +1,46 @@
+.month-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+.month-nav h2 { min-width: 11rem; text-align: center; }
+@media (max-width: 599px) { .month-nav h2 { flex: 1; min-width: 9rem; } }
+
+/* Categories */
+.cat-list { display: grid; margin-inline: calc(-1 * var(--s2)); }
+.cat-row { display: grid; gap: 6px; width: 100%; min-height: 52px; align-content: center; padding: var(--s2); border-radius: var(--radius-control); }
+.cat-row:hover { background: var(--bg-2); }
+.cat-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
+.cat-head > :last-child { white-space: nowrap; }
+.cat-bar { display: block; height: 8px; }
+.cat-bar > span { display: block; height: 100%; min-width: 2px; border-radius: 0 3px 3px 0; background: var(--chart-cyan); }
+.cat-sub { margin-top: var(--s2); color: var(--text-2); font-size: var(--fs-sm); font-family: var(--font-body); font-weight: 500; letter-spacing: 0; }
+.link-button { display: inline-flex; align-items: center; min-height: 32px; color: var(--text-1); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+@media (pointer: coarse) { .link-button { min-height: var(--tap); } }
+
+/* Savings */
+.savings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--s4); }
+.savings-grid .panel { background: var(--bg-1); backdrop-filter: none; padding: var(--s4); border-radius: var(--radius-inner); }
+
+/* Transactions */
+.money-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+@media (min-width: 700px) { .money-filters { grid-template-columns: max-content minmax(0, 14rem) minmax(0, 20rem); align-items: center; } }
+.money-list { display: grid; gap: var(--s4); }
+.money-day h3 { padding-bottom: var(--s1); border-bottom: 1px solid var(--line); color: var(--text-2); font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; }
+.txn { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: var(--s2) 0; }
+.txn:hover .row-title { text-decoration: underline; text-underline-offset: 3px; }
+.txn .row-title, .txn .row-meta { display: block; }
+.txn > svg { color: var(--text-3); }
+
+/* CSV import */
+.csv-drop { display: grid; justify-items: center; gap: var(--s1); padding: var(--s6) var(--s4); border: 1px dashed var(--line-strong); border-radius: var(--radius-inner); text-align: center; cursor: pointer; }
+.csv-drop:hover, .csv-drop.is-over { background: var(--bg-2); border-color: var(--text-2); }
+.csv-drop:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.csv-name { overflow-wrap: anywhere; }
+.csv-facts { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); }
+.csv-facts strong { font-family: var(--font-display); font-weight: 500; }
+.csv-errors li { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: var(--s2); padding: var(--s2) 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); }
+.csv-errors .num { color: var(--text-2); }
+.csv-map-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 14rem); align-items: center; gap: var(--s3); padding: var(--s2) 0; border-top: 1px solid var(--line); }
+.csv-rows { max-height: 340px; overflow-y: auto; padding-inline: var(--s3); border-radius: var(--radius-control); background: var(--bg-2); }
+.csv-rows li + li { border-top: 1px solid var(--line); }
+.csv-rows .check-row { min-height: 56px; }
+.csv-note { display: block; overflow-wrap: anywhere; }
+.csv-submit { position: sticky; bottom: calc(-1 * var(--s5)); display: grid; padding: var(--s3) 0 var(--s4); margin-bottom: calc(-1 * var(--s5)); background: var(--bg-1); }
+.modal .csv-facts + .stack .segmented { justify-self: start; }

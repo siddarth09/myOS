@@ -1,7 +1,7 @@
 /** Builds the input for core/score.js from stored rows, and keeps daily_scores up to date. */
 import { dailyScore } from '../core/score.js';
 import { isHabitScheduled } from '../core/streaks.js';
-import { addDays, diffDays, startOfWeek, today as dayIn } from '../util/dates.js';
+import { addDays, diffDays, rangeDays, startOfWeek, today as dayIn } from '../util/dates.js';
 
 /** Tables whose rows feed the score. daily_scores is left out on purpose: saving a score must not trigger another one. */
 export const SCORE_SOURCES = [
@@ -160,6 +160,17 @@ export async function refreshDailyScore(repo, iso) {
   return result;
 }
 
+/** Days since last Monday week on which the app was never opened still count towards their week. */
+async function fillGaps(repo, todayIso) {
+  const start = accountStart({ settings: await repo.settings() });
+  if (!start) return;
+  const from = addDays(startOfWeek(todayIso), -7);
+  const known = new Set((await repo.list('daily_scores', { from, to: todayIso })).map((s) => s.date));
+  for (const iso of rangeDays(start > from ? start : from, addDays(todayIso, -2))) {
+    if (!known.has(iso)) await refreshDailyScore(repo, iso);
+  }
+}
+
 let keeper = null;
 
 /**
@@ -171,6 +182,7 @@ export function startScoreKeeper(repo) {
   let timer = null;
   let running = null;
   let again = false;
+  let filledOn = null;
   const run = async () => {
     clearTimeout(timer);
     timer = null;
@@ -178,6 +190,7 @@ export function startScoreKeeper(repo) {
     running = (async () => {
       try {
         const iso = repo.today();
+        if (filledOn !== iso) { await fillGaps(repo, iso); filledOn = iso; }
         await refreshDailyScore(repo, addDays(iso, -1));
         await refreshDailyScore(repo, iso);
       } catch (err) {
