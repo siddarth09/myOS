@@ -112,7 +112,7 @@ a.sealed-card:hover { background-color: var(--bg-2); }
 .meter { display: grid; gap: 6px; min-width: 0; }
 .meter-head { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--fs-sm); }
 .meter-head > :last-child { color: var(--text-2); text-align: right; }
-.meter-track { --fill: var(--cyan); height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--fill) 16%, var(--bg-2)); overflow: hidden; }
+.meter-track { --fill: var(--cyan); height: 8px; border-radius: 2px; background: var(--tick-off); overflow: hidden; }
 .meter-track--violet { --fill: var(--violet); }
 .meter-track--ok { --fill: var(--ok); }
 .meter-track--warn { --fill: var(--warn); }
@@ -128,6 +128,7 @@ a.sealed-card:hover { background-color: var(--bg-2); }
 .chart-grid { stroke: rgba(140, 170, 200, 0.10); }
 .chart-base { stroke: rgba(140, 170, 200, 0.32); }
 .chart-axis { fill: var(--text-3); font-family: var(--font-body); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart-target-label { fill: var(--text-1); paint-order: stroke; stroke: var(--bg-1); stroke-width: 4px; stroke-linejoin: round; }
 .chart-target { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .chart-cursor { fill: rgba(140, 170, 200, 0.12); }
 .chart-legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); color: var(--text-2); font-size: var(--fs-sm); }

@@ -2,11 +2,11 @@
 import { h, mount } from '../dom.js';
 import { barChart, button, dataRow, emptyState, moduleHeader, panel, progressBar, toast } from '../components/index.js';
 import { careerProgress } from '../../core/progress.js';
-import { addDays, endOfWeek, formatDay, startOfWeek } from '../../util/dates.js';
+import { addDays, endOfWeek, formatDay, formatRange, startOfWeek } from '../../util/dates.js';
 import { dueText, followUpDue, inPlay, markFollowedUp, openApplicationForm, outreachDue } from '../applications.js';
 import { pipeline } from './career-board.js';
 import { companiesPanel, markOutreachFollowedUp, openOutreachForm, outreachPanel } from './career-outreach.js';
-import { viewStyle } from './career-style.js';
+import { viewStyle } from '../live.js';
 
 const TABLES = ['applications', 'companies', 'outreach', 'settings', 'offers'];
 const CHART_WEEKS = 8;
@@ -140,7 +140,7 @@ function weekPanel({ applications, outreach, settings, today }, navigate) {
   const totals = weeks.map(sent);
   const any = totals.some((t) => t.applications || t.outreach);
   return panel({ title: 'This week', actions: [{ label: 'Edit targets', onClick: () => navigate('settings') }] },
-    h('p', { class: 'muted small' }, `${formatDay(monday)} to ${formatDay(endOfWeek(monday))}`),
+    h('p', { class: 'muted small' }, formatRange(monday, endOfWeek(monday))),
     meter('Applications', now.applications, settings.weekly_app_target ?? 0),
     meter('Outreach', now.outreach, settings.weekly_outreach_target ?? 0),
     any ? barChart({
@@ -150,5 +150,5 @@ function weekPanel({ applications, outreach, settings, today }, navigate) {
         { name: 'Applications', values: totals.map((t) => t.applications), color: 'cyan' },
         { name: 'Outreach', values: totals.map((t) => t.outreach), color: 'muted' },
       ],
-    }) : emptyState({ body: 'Your weekly totals chart starts with the first application or message you log.' }));
+    }) : emptyState({ body: `Nothing sent in the last ${CHART_WEEKS} weeks. The weekly chart starts with your next application or message.` }));
 }

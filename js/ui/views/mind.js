@@ -4,10 +4,11 @@ import { badge, barChart, button, emptyState, icon, moduleHeader, panel, renderS
 import { goalProgress } from '../goal-progress.js';
 import { isUnlocked } from '../../core/gate.js';
 import { currentStreak, longestStreak } from '../../core/streaks.js';
-import { formatNumber } from '../../util/format.js';
+import { formatNumber, plural } from '../../util/format.js';
 import { addDays, startOfMonth } from '../../util/dates.js';
-import { askDelete, dayInText, dayName, groupBy, heatKey, heatmap, lastWeeks, liveView, plural, rowList, shortDay } from './habits-kit.js';
+import { askDelete, dayInText, dayName, groupBy, heatKey, heatmap, lastWeeks, rowList, shortDay } from './habits-kit.js';
 import { MOODS, PRACTICES, QUALITY, SITTINGS, SLEEP_QUALITY, openJournalForm, openPracticeForm, openSleepForm, openTrainerForm } from './mind-forms.js';
+import { live } from '../live.js';
 
 const GOAL = 'fitness_mind';
 const HEAT_WEEKS = 18;
@@ -30,7 +31,7 @@ export async function render(root, { repo, navigate }) {
     return { gate, practice, sittings, journal, nights, progress: await goalProgress(repo, GOAL), today: repo.today() };
   }
 
-  const view = await liveView(root, repo, { styles: ['habits', 'mind'], tables: [...TABLES, 'workouts', 'offers', 'settings', 'goals'], load, draw });
+  const view = await live(root, repo, { styles: ['habits', 'mind'], tables: [...TABLES, 'workouts', 'offers', 'settings', 'goals'], load, draw });
   return view.stop;
 
   function draw({ sealed, gate, practice, sittings, journal, nights, progress, today }) {
@@ -79,7 +80,7 @@ export async function render(root, { repo, navigate }) {
 
     function practiceLog() {
       return panel({ title: 'Practice log' }, practice.length ? rowList({
-        rows: practice, state: ui, key: 'practice', redraw, noun: 'entries',
+        rows: practice, state: ui, key: 'practice', redraw,
         toRow: (s) => ({
           title: PRACTICES[s.kind]?.label ?? s.kind, value: s.minutes ? minutes(s.minutes) : null, badge: s.quality ? badge(QUALITY[s.quality - 1], 'violet') : null,
           meta: [dayName(s.date, today), s.notes && h('span', { class: 'clamp' }, s.notes)],
@@ -94,7 +95,7 @@ export async function render(root, { repo, navigate }) {
         moods.length > 1 && h('div', { class: 'split' }, h('span', { class: 'muted small' }, `Mood, last ${moods.length} entries: ${MOODS[moods.at(-1).mood - 1].toLowerCase()} most recently`),
           sparkline({ values: moods.map((m) => m.mood), width: 140, height: 36, color: 'violet', label: 'Mood from 1 to 5' })),
         journal.length ? rowList({
-          rows: journal, state: ui, key: 'journal', redraw, noun: 'entries',
+          rows: journal, state: ui, key: 'journal', redraw,
           toRow: (j) => ({
             title: dayName(j.date, today), badge: j.mood ? badge(MOODS[j.mood - 1], 'violet') : null, meta: j.body && h('span', { class: 'clamp clamp--journal' }, j.body),
             onEdit: () => openJournalForm(repo, j), onDelete: () => askDelete(repo, 'journal_entries', j, 'this entry'),
@@ -130,7 +131,7 @@ export async function render(root, { repo, navigate }) {
         recent.length > 0 && h('div', { class: 'split' }, stat({ label: `Average, last ${TREND} days`, value: formatNumber(average(recent.map((n) => Number(n.hours))), 1), unit: 'h', note: `${rested} of ${plural(recent.length, 'night')} at 7 h or more` }),
           recent.length > 1 && sparkline({ values: recent.map((n) => n.hours), width: 130, height: 44, color: 'violet', label: 'Hours of sleep', unit: 'h' })),
         nights.length ? rowList({
-          rows: nights, state: ui, key: 'nights', step: 3, redraw, noun: 'nights',
+          rows: nights, state: ui, key: 'nights', step: 3, redraw,
           toRow: (n) => ({
             title: dayName(n.date, today), value: `${formatNumber(n.hours, 2)} h`, badge: n.quality ? badge(SLEEP_QUALITY[n.quality - 1]) : null,
             onEdit: () => openSleepForm(repo, nights, n), onDelete: () => askDelete(repo, 'sleep_logs', n, 'this night'),
@@ -144,7 +145,7 @@ export async function render(root, { repo, navigate }) {
       return panel({ title: 'Sittings as a trainer', actions: sittings.length ? [{ label: 'Log sitting', icon: 'plus', onClick: open }] : [] },
         sittings.length > 0 && h('p', { class: 'muted small' }, `This month: ${plural(month.length, 'sitting')}, ${minutes(total(month))}.`),
         sittings.length ? rowList({
-          rows: sittings, state: ui, key: 'sittings', step: 3, redraw, noun: 'sittings',
+          rows: sittings, state: ui, key: 'sittings', step: 3, redraw,
           toRow: (s) => ({
             title: s.with_whom || SITTINGS[s.kind], value: s.minutes ? minutes(s.minutes) : null,
             meta: [`${s.with_whom ? `${SITTINGS[s.kind]}, ` : ''}${s.with_whom ? dayInText(s.date, today) : dayName(s.date, today)}`, s.notes && h('span', { class: 'clamp' }, s.notes)],

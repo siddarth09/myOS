@@ -97,7 +97,7 @@ export function ringCluster({ goals, score, scoreLabel = 'Today', onScore, anima
         return readout(g, g.note);
       },
     }));
-    const result = await unlockSequence(steps);
+    const result = await unlockSequence(steps, { message: state.message });
     dial.querySelector('.cluster-center')?.replaceWith(center(state.score, state.scoreLabel ?? scoreLabel));
     return result;
   };

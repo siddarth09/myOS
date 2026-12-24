@@ -2,18 +2,8 @@
 import { h, mount } from '../dom.js';
 import { button, dataRow, emptyState, formModal, openModal, toast } from '../components/index.js';
 import { formatNumber } from '../../util/format.js';
-import { attempt } from './habits-kit.js';
-
-export const SLOTS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['snack', 'Snack']];
-export const slotLabel = (slot) => SLOTS.find(([value]) => value === slot)?.[1] ?? slot;
-const slotOptions = SLOTS.map(([value, label]) => ({ value, label }));
-
-/** The meal it probably is, by the clock. */
-export function slotNow(hour = new Date().getHours()) {
-  if (hour < 11) return 'breakfast';
-  if (hour < 16) return 'lunch';
-  return hour < 18 ? 'snack' : 'dinner';
-}
+import { attempt } from '../live.js';
+import { slotNow, slotOptions } from '../meal-slots.js';
 
 /** Log or edit a meal. Whatever was eaten can be logged; only quick meals are checked against the diet. */
 export function openMeal(repo, { meal, date, slot } = {}) {

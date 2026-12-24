@@ -3,8 +3,8 @@ import { h } from '../dom.js';
 import { badge, button, emptyState, icon, panel, progressBar } from '../components/index.js';
 import { openApplicationForm, markFollowedUp } from '../applications.js';
 import { addDays, formatDay, rangeDays } from '../../util/dates.js';
-import { formatDistance, formatPace } from '../../util/format.js';
-import { attempt, plural } from './habits-kit.js';
+import { formatDistance, formatPace, plural } from '../../util/format.js';
+import { attempt } from '../live.js';
 
 const TICK_DAYS = 14;
 const SESSION = {

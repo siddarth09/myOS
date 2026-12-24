@@ -10,6 +10,7 @@ import { addDays, formatDay } from '../../util/dates.js';
 import { formatDistance, formatDuration, formatMoney, formatNumber, formatPace, kmToMi, miToKm, parseDuration } from '../../util/format.js';
 import { emptyState } from './panel.js';
 import { FOLLOW_UP_DAYS, findOrCreateCompany } from '../applications.js';
+import { slotNow, slotOptions } from '../meal-slots.js';
 import { settleRaceGoal } from '../training-plans.js';
 
 const options = (pairs) => pairs.map(([value, label]) => ({ value, label }));
@@ -96,13 +97,6 @@ const buildMeditation = (ctx) => ({
   },
 });
 
-function slotNow() {
-  const hour = new Date().getHours();
-  if (hour < 11) return 'breakfast';
-  if (hour < 16) return 'lunch';
-  return hour < 18 ? 'snack' : 'dinner';
-}
-
 async function buildMeal(ctx) {
   const { repo } = ctx;
   const quick = (await repo.list('quick_meals', { orderBy: 'name' })).filter((m) => checkFood({ name: m.name, ingredients: m.ingredients ?? [] }).ok);
@@ -122,7 +116,7 @@ async function buildMeal(ctx) {
   return {
     submitLabel: 'Log meal',
     fields: [
-      { label: 'Meal', name: 'slot', type: 'select', required: true, value: slotNow(), options: options([['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['snack', 'Snack']]) },
+      { label: 'Meal', name: 'slot', type: 'select', required: true, value: slotNow(), options: slotOptions },
       dateField(ctx),
       chips,
       { label: 'Something else', name: 'description', required: true, wide: true, placeholder: 'What did you eat?' },

@@ -3,12 +3,13 @@ import { h } from '../dom.js';
 import { badge, barChart, emptyState, moduleHeader, panel, renderSealed } from '../components/index.js';
 import { goalProgress } from '../goal-progress.js';
 import { isUnlocked } from '../../core/gate.js';
-import { formatNumber } from '../../util/format.js';
+import { formatNumber, plural } from '../../util/format.js';
 import { addDays, startOfWeek } from '../../util/dates.js';
-import { askDelete, dayInText, groupBy, lastWeeks, liveView, plural, rowList, shortDay } from './habits-kit.js';
+import { askDelete, dayInText, groupBy, lastWeeks, rowList, shortDay } from './habits-kit.js';
 import { byExercise, EPLEY_MAX_REPS, kg, personalRecords, setsText } from './fitness-stats.js';
 import { KINDS, openWorkoutEditor } from './fitness-editor.js';
 import { bodyPanel } from './fitness-body.js';
+import { live } from '../live.js';
 
 const GOAL = 'fitness_mind';
 const WEEKLY_TARGET = 3; // what goal progress counts as a full week (CLAUDE.md §8)
@@ -27,7 +28,7 @@ export async function render(root, { repo, navigate }) {
     return { gate, workouts, sets, metrics, runs, progress, today: repo.today() };
   }
 
-  const view = await liveView(root, repo, {
+  const view = await live(root, repo, {
     styles: ['habits', 'fitness'], load, draw,
     tables: ['workouts', 'workout_sets', 'body_metrics', 'runs', 'meditation_sessions', 'offers', 'settings', 'goals'],
   });
@@ -50,7 +51,7 @@ export async function render(root, { repo, navigate }) {
     return [
       moduleHeader({
         title: 'Fitness',
-        ring: { value: progress, color: 'cyan', label: 'Fitness and mind progress' },
+        ring: { value: progress, color: 'violet', label: 'Fitness and mind progress' },
         subtitle: active.length ? `${thisWeek} of ${WEEKLY_TARGET} workouts this week. Last one: ${dayInText(active.at(-1), today)}.` : `Aim for ${WEEKLY_TARGET} workouts a week.`,
         actions: [{ label: 'Log workout', icon: 'plus', onClick: () => { edit(); } },
           lastWithSets && { label: 'Repeat last workout', icon: 'repeat', kind: 'ghost', onClick: () => { edit({ copyFrom: lastWithSets }); } }],
@@ -65,7 +66,7 @@ export async function render(root, { repo, navigate }) {
         return panel({ title: 'Workouts' }, emptyState({ title: 'No workouts yet', body: 'Log your first one: name the exercise, then add weight and reps for each set. Next time you can repeat it in one tap.', actionLabel: 'Log workout', onAction: () => { edit(); } }));
       }
       return panel({ title: 'Workouts' }, rowList({
-        rows: workouts, state: ui, key: 'workouts', redraw: () => view.redraw(), noun: 'workouts',
+        rows: workouts, state: ui, key: 'workouts', redraw: () => view.redraw(),
         toRow: (w) => {
           const groups = byExercise(setsOf.get(w.id) ?? []);
           return {

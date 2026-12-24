@@ -1,7 +1,7 @@
 /** Builds the input for core/score.js from stored rows, and keeps daily_scores up to date. */
 import { dailyScore } from '../core/score.js';
 import { isHabitScheduled } from '../core/streaks.js';
-import { addDays, diffDays, rangeDays, startOfWeek, today as dayIn } from '../util/dates.js';
+import { addDays, diffDays, endOfWeek, rangeDays, startOfWeek, today as dayIn } from '../util/dates.js';
 
 /** Tables whose rows feed the score. daily_scores is left out on purpose: saving a score must not trigger another one. */
 export const SCORE_SOURCES = [
@@ -174,23 +174,33 @@ async function fillGaps(repo, todayIso) {
 let keeper = null;
 
 /**
- * Keep today's and yesterday's saved scores current while the app is open. Safe to call from every view.
+ * Keep saved scores current while the app is open: today, yesterday, and any earlier day something is logged for
+ * or changed on. main.js runs it from sign-in to sign-out.
  * Changes are gathered for a moment so ticking off five habits saves one score, not five.
+ * @returns {() => void} stop
  */
 export function startScoreKeeper(repo) {
-  if (keeper) return;
+  keeper?.();
   let timer = null;
   let running = null;
   let again = false;
   let filledOn = null;
+  let stopped = false;
+  const earlier = new Set();
   const run = async () => {
     clearTimeout(timer);
     timer = null;
+    if (stopped) return;
     if (running) { again = true; return; }
     running = (async () => {
       try {
+        if (!await repo.isLoaded()) { again = true; return; } // a reset is still downloading
         const iso = repo.today();
         if (filledOn !== iso) { await fillGaps(repo, iso); filledOn = iso; }
+        for (const day of [...earlier].sort()) {
+          earlier.delete(day);
+          if (day < addDays(iso, -1)) await refreshDailyScore(repo, day);
+        }
         await refreshDailyScore(repo, addDays(iso, -1));
         await refreshDailyScore(repo, iso);
       } catch (err) {
@@ -202,11 +212,29 @@ export function startScoreKeeper(repo) {
     running = null;
     if (again) { again = false; schedule(); }
   };
-  const schedule = (delay = 1200) => { clearTimeout(timer); timer = setTimeout(run, delay); };
-  keeper = repo.subscribe(SCORE_SOURCES, () => schedule());
-  document.addEventListener('visibilitychange', () => {
+  const schedule = (delay = 1200) => { clearTimeout(timer); if (!stopped) timer = setTimeout(run, delay); };
+  const off = repo.subscribe(SCORE_SOURCES, () => schedule());
+  const offLogged = repo.onLogged((table, days) => {
+    if (!SCORE_SOURCES.includes(table)) return;
+    for (const day of days) {
+      // Applications and messages count towards every later day of their week.
+      const last = ['applications', 'outreach'].includes(table) ? endOfWeek(day) : day;
+      for (const iso of rangeDays(day, last)) earlier.add(iso);
+    }
+  });
+  const onVisible = () => {
     if (document.visibilityState === 'visible') schedule(); // the day may have changed
     else if (timer) run();
-  });
+  };
+  document.addEventListener('visibilitychange', onVisible);
   schedule(300);
+  keeper = () => {
+    stopped = true;
+    keeper = null;
+    clearTimeout(timer);
+    off();
+    offLogged();
+    document.removeEventListener('visibilitychange', onVisible);
+  };
+  return keeper;
 }

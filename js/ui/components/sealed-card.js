@@ -94,7 +94,7 @@ export async function unlockSequence(cards, { message } = {}) {
 
   if (reducedMotion()) {
     steps.forEach(swap);
-    toast(message ?? `Offer confirmed. ${steps.length} ${steps.length === 1 ? 'goal' : 'goals'} unlocked.`, { kind: 'ok' });
+    toast(message ?? `${steps.length} ${steps.length === 1 ? 'goal' : 'goals'} unlocked.`, { kind: 'ok' });
     return { animated: false };
   }
   const gap = steps.length > 1 ? (TOTAL_MS - CARD_MS) / (steps.length - 1) : 0;

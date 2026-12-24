@@ -118,8 +118,10 @@ repo.list(table, { where: {col: val}, from, to /* on `date`, inclusive */, dateF
 repo.get(table, id)            repo.first(table, where)
 repo.save(table, partial) → Promise<row>       // insert or merge-update; fills id, user_id, created_at, updated_at, edited_at; queues outbox
 repo.saveMany(table, partials) → Promise<row[]>
+// save and saveMany also tick the seeded habit a log completes (core/auto-habits.js), in the same transaction. Pulls, imports and removals never do.
 repo.remove(table, id)  repo.removeMany(table, ids)          // soft delete
 repo.settings() → row          repo.updateSettings(patch)
+repo.isLoaded() → Promise<boolean>   // false until the first full download on this device (or after a reset) has finished
 repo.gateState() → { open, offers, settings, goals, offer /* confirmed one or null */ }
 repo.checkHabit(habitId, date, count)          repo.upsertByDate('daily_scores', {...})  // deterministic ids; also weekly_reviews by week_start
 repo.confirmOffer({ offer, applicationId }) → Promise<void>  repo.revokeOffer(offerId)  repo.setManualUnlock(on)
@@ -128,6 +130,7 @@ repo.discardOfferFile(path) → Promise<boolean>  // delete a replaced or unconf
 repo.offerFileUrl(path) → Promise<string|null>
 repo.extractOfferAI(offerId, path) → Promise<object>   // throws when offline
 repo.subscribe(tables: string[], cb) → unsubscribe      // fires (debounced) after local writes and pulls
+repo.onLogged((table, days: iso[]) => void) → unsubscribe   // days a write on this device belongs to, old and new; the score keeper uses it to rescore earlier days
 repo.exportJson() → object     repo.previewImport(obj) → { ok, error?, counts }    repo.importJson(obj)
 repo.resetLocal()              repo.today() → iso in the user's timezone (sync, cached)
 ```

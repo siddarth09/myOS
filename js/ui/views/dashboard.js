@@ -3,41 +3,36 @@ import { h } from '../dom.js';
 import { lineChart, openQuickLog, panel, ringCluster } from '../components/index.js';
 import { isUnlocked } from '../../core/gate.js';
 import { addDays, diffDays, endOfWeek, formatDay, isSunday, startOfWeek } from '../../util/dates.js';
+import { trekStartOf } from '../training-plans.js';
 import { GOAL_ROUTES } from '../routes.js';
 import { nextCareerAction, weekCounts } from '../applications.js';
-import { accountStart, computeDayScore, SCORE_SOURCES, startScoreKeeper, trainingOn } from '../day-score.js';
+import { accountStart, computeDayScore, SCORE_SOURCES, trainingOn } from '../day-score.js';
+import { readSeals, writeSeals } from '../seen-seals.js';
 import { allGoalProgress } from '../goal-progress.js';
-import { plural } from './habits-kit.js';
-import { live } from './dashboard-live.js';
 import { habitRecord } from './habits-stats.js';
 import { careerPanel, habitsPanel, reviewBanner, streaksPanel, trainingPanel } from './dashboard-parts.js';
 import { biggestGain, openBreakdown } from './dashboard-score.js';
+import { live } from '../live.js';
+import { plural } from '../../util/format.js';
 
-const TABLES = [...SCORE_SOURCES, 'companies', 'bikes', 'bike_purchase', 'checklist_items', 'savings_goals', 'savings_contributions', 'transactions', 'daily_scores', 'weekly_reviews'];
+const TABLES = [...SCORE_SOURCES, 'companies', 'treks', 'bikes', 'bike_purchase', 'checklist_items', 'savings_goals', 'savings_contributions', 'transactions', 'daily_scores', 'weekly_reviews'];
 const HISTORY_DAYS = 14;
-
-/** Which goals this device last showed as sealed, so the seal breaks once, here, wherever the offer was confirmed. */
-const seenSeals = {
-  key: (state) => `athlete-os-sealed-${state.settings?.user_id ?? ''}`,
-  read(state) { try { return JSON.parse(localStorage.getItem(this.key(state))) ?? []; } catch { return []; } },
-  write(state, keys) { try { localStorage.setItem(this.key(state), JSON.stringify(keys)); } catch { /* storage is off: no animation next time */ } },
-};
 
 async function load(repo) {
   const today = repo.today();
   const lastWeek = addDays(startOfWeek(today), -7);
   const state = await repo.gateState();
-  const [score, progress, action, week, habits, checks, training, history, reviews] = await Promise.all([
+  const [score, progress, action, week, habits, checks, training, history, reviews, trek] = await Promise.all([
     computeDayScore(repo, today), allGoalProgress(repo), nextCareerAction(repo, today), weekCounts(repo, today),
     repo.list('habits', { orderBy: 'sort' }), repo.list('habit_checks'), trainingOn(repo, today, state),
-    repo.list('daily_scores', { from: addDays(today, 1 - HISTORY_DAYS), to: addDays(today, -1), orderBy: 'date' }), repo.list('weekly_reviews'),
+    repo.list('daily_scores', { from: addDays(today, 1 - HISTORY_DAYS), to: addDays(today, -1), orderBy: 'date' }), repo.list('weekly_reviews'), repo.first('treks'),
   ]);
   const last = reviews.find((r) => r.week_start === lastWeek);
   const thisWeek = reviews.find((r) => r.week_start === startOfWeek(today));
   let review = null;
   if (isSunday(today)) review = thisWeek?.completed_at ? null : { kind: 'due', week: startOfWeek(today) };
   else if (!last?.completed_at && accountStart(state) <= endOfWeek(lastWeek)) review = { kind: 'open', week: lastWeek };
-  return { today, state, score, progress, action, week, habits, checks, training, history, review, note: last?.next_week };
+  return { today, state, score, progress, action, week, habits, checks, training, history, review, note: last?.next_week, trekStart: trek && trekStartOf(trek) };
 }
 
 /** Habits on show today, with their streaks. */
@@ -60,7 +55,6 @@ function standing({ state, today }, records) {
 
 /** @param {HTMLElement} root @param {{repo: object, navigate: Function}} ctx */
 export async function render(root, { repo, navigate }) {
-  startScoreKeeper(repo);
   let data = null;
   let cluster = null;
   let readouts = null;
@@ -69,7 +63,9 @@ export async function render(root, { repo, navigate }) {
   const order = Object.keys(GOAL_ROUTES);
   const noteFor = (goal, value, today) => {
     if (goal.key === 'career' && !value) return 'Your first application takes this to 10%.';
-    const days = goal.target_date && value < 100 ? diffDays(today, goal.target_date) : 0;
+    // The Everest goal runs to the end of its window; what counts down is the start, as on its own page.
+    const until = (goal.key === 'ebc' && data.trekStart) || goal.target_date;
+    const days = until && value < 100 ? diffDays(today, until) : 0;
     return days > 0 ? `${plural(days, 'day')} to go` : null;
   };
   const goalItems = ({ state, progress, today }, keepSealed = []) => state.goals.toSorted((a, b) => order.indexOf(a.key) - order.indexOf(b.key)).map((g) => ({
@@ -80,7 +76,7 @@ export async function render(root, { repo, navigate }) {
   /** The dial outlives redraws, so its gauges are not rebuilt while they animate. */
   function instrument() {
     const sealedNow = data.state.goals.filter((g) => !isUnlocked(g.key, data.state)).map((g) => g.key);
-    const opened = seenSeals.read(data.state).filter((key) => !sealedNow.includes(key));
+    const opened = readSeals(data.state).filter((key) => !sealedNow.includes(key));
     const next = { goals: goalItems(data), score: data.score.score };
     if (!cluster) {
       cluster = ringCluster({ ...next, goals: goalItems(data, opened), onScore: breakdown, animate: !opened.length });
@@ -90,13 +86,13 @@ export async function render(root, { repo, navigate }) {
       opening = true;
       requestAnimationFrame(async () => {
         if (!cluster.isConnected) { opening = false; return; }
-        await cluster.unlock(next);
+        await cluster.unlock({ ...next, message: `${data.state.offer ? 'Offer confirmed. ' : ''}${plural(opened.length, 'goal')} unlocked.` });
         opening = false;
         if (!cluster.isConnected) return; // left the page: play it again next time
-        seenSeals.write(data.state, sealedNow);
+        writeSeals(data.state, sealedNow);
         cluster.update({ goals: goalItems(data), score: data.score.score });
       });
-    } else if (!opened.length) seenSeals.write(data.state, sealedNow);
+    } else if (!opened.length) writeSeals(data.state, sealedNow);
   }
 
   function draw(next) {

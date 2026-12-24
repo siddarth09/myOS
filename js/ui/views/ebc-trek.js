@@ -2,9 +2,10 @@
 import { h } from '../dom.js';
 import { button, confirmDialog, emptyState, formModal, panel, stat, toast } from '../components/index.js';
 import { addDays, diffDays, formatDay } from '../../util/dates.js';
-import { formatMoney } from '../../util/format.js';
+import { formatMoney, plural } from '../../util/format.js';
 import { createTrainingPlans, trekStartOf } from '../training-plans.js';
-import { LONG_DATE, SHORT_DATE, attempt, notice, plural } from './half-shared.js';
+import { LONG_DATE, SHORT_DATE, notice } from './half-shared.js';
+import { attempt } from '../live.js';
 
 /** Typical trek length from Lukla and back, and the travel around it. */
 const TREK_DAYS = { min: 12, max: 14 };

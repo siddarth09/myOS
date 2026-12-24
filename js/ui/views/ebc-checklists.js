@@ -2,7 +2,8 @@
 import { h } from '../dom.js';
 import { badge, button, emptyState, formModal, icon, panel, progressBar, toast } from '../components/index.js';
 import { formatDay } from '../../util/dates.js';
-import { attempt, SHORT_DATE } from './half-shared.js';
+import { SHORT_DATE } from './half-shared.js';
+import { attempt } from '../live.js';
 
 export const LISTS = { gear: 'Gear', permits_booking: 'Permits and booking', altitude_prep: 'Altitude prep' };
 

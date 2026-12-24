@@ -2,16 +2,17 @@
 import { h, mount } from '../dom.js';
 import { button, dataRow, formModal, icon, panel, ring, sealedCard, toast, unlockSequence } from '../components/index.js';
 import { GOAL_ROUTES, goalColor } from '../routes.js';
+import { writeSeals } from '../seen-seals.js';
 import { goalProgress } from '../goal-progress.js';
 import { createTrainingPlans, planSummary } from '../training-plans.js';
+import { isUnlocked } from '../../core/gate.js';
 import { addDays, formatDay, nextPayday } from '../../util/dates.js';
-import { formatMoney } from '../../util/format.js';
+import { formatMoney, plural } from '../../util/format.js';
 import { offerColumns, offerFields } from './offer-drop-form.js';
 import { ACCEPT, checkFile } from './offer-drop-read.js';
 
 const LONG_DAY = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' };
 const day = (iso) => formatDay(iso, LONG_DAY);
-const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** Create missing plans. A failure is reported, never thrown: the offer itself is already confirmed. */
 export async function createPlans(repo, startDate, options = {}) {
@@ -50,6 +51,8 @@ export async function renderUnlocked(ctx, { offer, opened, planned, hadPlans, ot
     });
   }
   if (ctx.left) return;
+  const state = await repo.gateState();
+  writeSeals(state, state.goals.filter((g) => !isUnlocked(g.key, state)).map((g) => g.key)); // Today need not play it again
   mount(steps, planBanner(ctx, planned, hadPlans), nextSteps(ctx, offer, { planned, hadPlans, othersInPlay }));
 }
 

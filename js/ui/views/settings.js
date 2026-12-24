@@ -5,7 +5,7 @@ import { kmToMi, miToKm } from '../../util/format.js';
 import { gatePanel } from './settings-gate.js';
 import { accountPanel, syncPanel } from './settings-sync.js';
 import { dataPanel } from './settings-data.js';
-import { viewStyle } from './career-style.js';
+import { viewStyle } from '../live.js';
 
 /** @param {HTMLElement} root @param {{ repo: object, navigate: Function }} ctx */
 export async function render(root, { repo, navigate }) {

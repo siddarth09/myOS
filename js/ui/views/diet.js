@@ -4,11 +4,12 @@ import { barChart, button, emptyState, icon, moduleHeader, panel, progressBar, r
 import { checkFood } from '../../core/diet-guard.js';
 import { isUnlocked } from '../../core/gate.js';
 import { addDays, formatDay, isValidIso, rangeDays } from '../../util/dates.js';
-import { formatNumber } from '../../util/format.js';
+import { formatNumber, plural } from '../../util/format.js';
 import { goalProgress } from '../goal-progress.js';
-import { attempt, dayName, plural } from './habits-kit.js';
-import { live } from './dashboard-live.js';
-import { openMeal, openQuickMeals, openWater, openWaterLog, SLOTS, slotLabel, slotNow } from './diet-forms.js';
+import { dayName } from './habits-kit.js';
+import { openMeal, openQuickMeals, openWater, openWaterLog } from './diet-forms.js';
+import { SLOTS, slotLabel, slotNow } from '../meal-slots.js';
+import { attempt, live } from '../live.js';
 
 const TABLES = ['meals', 'water_logs', 'quick_meals', 'settings', 'goals', 'offers', 'transactions', 'habits', 'habit_checks'];
 const WATER_STEPS = [250, 500, 750];

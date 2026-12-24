@@ -58,3 +58,6 @@ export function formatDistance(km, units = 'km') {
   if (!isNum(km)) return BLANK;
   return units === 'mi' ? `${formatNumber(kmToMi(Number(km)), 1)} mi` : `${formatNumber(km, 1)} km`;
 }
+
+/** '1 day', '3 days'. @param {number} n @param {string} one @param {string} [many] */
+export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

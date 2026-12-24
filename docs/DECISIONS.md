@@ -22,3 +22,6 @@ Append-only log. Newest at the bottom.
 - **Two planned sessions in one day:** training needs both for full marks.
 - **Unlocking does not rewrite earlier days' scores.** They stand as scored at the time.
 - **Runs count as workouts** in fitness and mind progress.
+- **Seeded habits tick themselves** when the matching log is saved here (`core/auto-habits.js`). They are never unticked automatically, and changes arriving from another device do not tick.
+- **Changing an earlier day rescores that day.** A late application or message rescores the rest of its week as well.
+- **Today counts down to the trek's start**, as the Everest page does, not to the end of the trek window.

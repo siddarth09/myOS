@@ -4,13 +4,13 @@ import { barChart, button, emptyState, icon, moduleHeader, panel, progressBar, r
 import { isUnlocked } from '../../core/gate.js';
 import { monthSummary } from '../../core/money.js';
 import { addMonths, endOfMonth, formatDay, isValidIso, startOfMonth } from '../../util/dates.js';
-import { formatMoney } from '../../util/format.js';
+import { formatMoney, plural } from '../../util/format.js';
 import { goalProgress } from '../goal-progress.js';
 import { openSavingsGoalForm, savingsPanelById } from '../savings.js';
-import { dayName, plural } from './habits-kit.js';
-import { live } from './dashboard-live.js';
+import { dayName } from './habits-kit.js';
 import { openCategories, openCategory, openTransaction } from './money-forms.js';
 import { openImport } from './money-import.js';
+import { live } from '../live.js';
 
 const TABLES = ['transactions', 'categories', 'savings_goals', 'savings_contributions', 'settings', 'goals', 'offers', 'habits', 'habit_checks', 'meals'];
 const TREND_MONTHS = 6;
@@ -45,7 +45,7 @@ export async function render(root, { params, repo, navigate }) {
   async function load() {
     const [rows, categories, goals, contributions, progress] = await Promise.all([
       repo.list('transactions', { from: addMonths(ui.month, 1 - TREND_MONTHS), to: endOfMonth(ui.month), orderBy: 'date', desc: true }),
-      repo.list('categories', { orderBy: 'sort' }), repo.list('savings_goals'), repo.list('savings_contributions'), goalProgress(repo, 'life_admin')]);
+      repo.list('categories', { orderBy: 'sort' }), repo.list('savings_goals', { orderBy: 'key' }), repo.list('savings_contributions'), goalProgress(repo, 'life_admin')]);
     await drawSavings(goals);
     return { month: ui.month, rows, categories, goals, contributions, progress, today: repo.today() };
   }
@@ -103,11 +103,10 @@ export async function render(root, { params, repo, navigate }) {
       }));
   }
 
-  /** Budgeted categories as meters; the others in proportion to the largest of them. */
+  /** Budgeted categories as meters; the others as a share of all spending. */
   function budgets({ byCategory, expense }) {
     const planned = byCategory.filter((c) => c.budget > 0).sort((a, b) => b.pct - a.pct);
     const loose = byCategory.filter((c) => !(c.budget > 0) && c.spent > 0).sort((a, b) => b.spent - a.spent);
-    const top = loose[0]?.spent ?? 0;
     const filter = (id) => { ui.category = id ?? NONE; ui.kind = 'expense'; ui.shown = PAGE; view.redraw(); list.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
     const line = (c, meta, bar) => h('li', null, h('button', { type: 'button', class: 'cat-row', 'aria-label': `${c.category.name}: ${meta}. Show these transactions`, on: { click: () => filter(c.category.id) } },
       h('span', { class: 'cat-head' }, h('span', { class: 'row-title' }, c.category.name), h('span', { class: ['small', 'num', c.pct > 100 ? 'text-due' : 'muted'] }, meta)), bar));
@@ -117,7 +116,7 @@ export async function render(root, { params, repo, navigate }) {
         progressBar({ value: c.spent, max: c.budget, color: c.pct > 100 ? 'warn' : 'cyan', label: `${c.category.name} budget`, valueText: `${c.pct}% used` })))),
       loose.length > 0 && h('div', { class: 'stack stack--sm' }, planned.length > 0 && h('h3', { class: 'cat-sub' }, 'Without a budget'),
         h('ul', { class: 'cat-list' }, loose.map((c) => line(c, `${formatMoney(c.spent)}, ${Math.round((c.spent / expense) * 100)}%`,
-          h('span', { class: 'cat-bar', 'aria-hidden': 'true' }, h('span', { style: { width: `${(c.spent / top) * 100}%` } })))))),
+          h('span', { class: 'cat-bar', 'aria-hidden': 'true' }, h('span', { style: { width: `${(c.spent / expense) * 100}%` } })))))),
       !planned.length && !loose.length && emptyState({ title: `Nothing spent in ${monthName(data.month, false)}`, body: 'Log an expense, or set a monthly budget for the categories you want to keep an eye on.', actionLabel: 'Set budgets', onAction: () => openCategories(repo) }),
       !planned.length && loose.length > 0 && loose[0].category.id && h('p', { class: 'muted small' }, `${loose[0].category.name} is your largest category. `,
         h('button', { type: 'button', class: 'link-button', on: { click: () => openCategory(repo, { category: loose[0].category }) } }, 'Give it a budget')));

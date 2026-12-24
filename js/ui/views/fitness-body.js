@@ -64,7 +64,7 @@ export function bodyPanel({ repo, metrics, today, ui, redraw }) {
     })),
     h('details', { class: 'log-details' }, h('summary', null, `All entries (${metrics.length})`),
       rowList({
-        rows: metrics, state: ui, key: 'body', redraw, noun: 'entries',
+        rows: metrics, state: ui, key: 'body', redraw,
         toRow: (row) => ({
           title: dayName(row.date, today), meta: METRICS.filter((m) => has(row[m.key])).map((m) => `${m.label.toLowerCase()} ${fmt(row[m.key], m.unit)}`).join(', '),
           onEdit: () => openBodyForm(repo, metrics, row), onDelete: () => askDelete(repo, 'body_metrics', row, 'these measurements'),

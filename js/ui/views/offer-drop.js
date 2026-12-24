@@ -13,7 +13,7 @@ import { confirmForm, matchApplication } from './offer-drop-form.js';
 import { createPlans, renderConfirmed, renderUnlocked } from './offer-drop-done.js';
 import { inPlay } from '../applications.js';
 import { planSummary } from '../training-plans.js';
-import { viewStyle } from './career-style.js';
+import { viewStyle } from '../live.js';
 
 const STORE = 'athlete-os-offer-draft';
 /** @type {{ userId: string, offerId: string, file?: File, kind?: string, letter?: object, reading?: object, values: object, checked: string[] } | null} */

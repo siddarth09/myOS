@@ -4,9 +4,11 @@ import { button, emptyState, icon, moduleHeader, panel, stat, toast } from '../c
 import { goalProgress } from '../goal-progress.js';
 import { isUnlocked } from '../../core/gate.js';
 import { addDays, formatDay, isValidIso, rangeDays, startOfWeek } from '../../util/dates.js';
-import { attempt, dayName, groupBy, heatKey, heatmap, liveView, plural, rescore } from './habits-kit.js';
+import { dayName, groupBy, heatKey, heatmap } from './habits-kit.js';
 import { dayTotal, habitRecord, heatLevel, monthTotals, moveHabit, scheduleText } from './habits-stats.js';
 import { openHabitForm } from './habits-form.js';
+import { attempt, live } from '../live.js';
+import { plural } from '../../util/format.js';
 
 const TABLES = ['habits', 'habit_checks', 'offers', 'settings', 'goals', 'meals', 'transactions'];
 const ITEM_WEEKS = 18;
@@ -24,7 +26,7 @@ export async function render(root, { params, repo, navigate }) {
     return { gate, habits, checks, open, today: repo.today(), progress: open ? await goalProgress(repo, 'life_admin') : null };
   }
 
-  const view = await liveView(root, repo, { styles: ['habits'], tables: TABLES, load, draw });
+  const view = await live(root, repo, { styles: ['habits'], tables: TABLES, load, draw });
   return view.stop;
 
   function draw({ gate, habits, checks, open, today, progress }) {
@@ -96,11 +98,7 @@ export async function render(root, { params, repo, navigate }) {
   function checkRow({ habit, target, countOn }, day) {
     const count = countOn(day);
     const done = count >= target;
-    const set = async (n) => {
-      const ok = await attempt(() => repo.checkHabit(habit.id, day, n));
-      if (ok) rescore(repo, day);
-      return ok;
-    };
+    const set = (n) => attempt(() => repo.checkHabit(habit.id, day, n));
     const glyph = h('span', { class: 'habit-icon' }, icon(habit.icon || 'habits', 20));
     const cls = ['habit-check', done && 'is-done'];
     if (target === 1) {

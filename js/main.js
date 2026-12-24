@@ -45,7 +45,7 @@ async function showView(name, params = {}) {
   await render(host, { params });
 }
 
-/** Wait for the first download on a new device. Resolves when settings exist. */
+/** Wait for the first download on a new device. Resolves when every table is in. */
 function firstSync(repo, sync) {
   return new Promise((resolve) => {
     const line = h('p', { class: 'muted', role: 'status' }, 'Fetching your goals, plans and logs. This happens once per device.');
@@ -55,7 +55,7 @@ function firstSync(repo, sync) {
     let finished = false;
     const check = async () => {
       // Rejects only when signing out closed the database underneath.
-      if (finished || !await repo.settings().catch(() => null)) return;
+      if (finished || !await repo.isLoaded().catch(() => false)) return;
       finished = true;
       stopStatus();
       stopData();
@@ -77,16 +77,17 @@ async function enter(session) {
   const id = ++screen;
   const app = { userId: session.user.id, teardown: () => {} };
   running = app;
-  const [{ repo }, sync, { createShell }, { startRouter }] = await Promise.all([
-    import('./db/repo.js'), import('./db/sync.js'), import('./ui/shell.js'), import('./router.js'),
+  const [{ repo }, sync, { createShell }, { startRouter }, { startScoreKeeper }] = await Promise.all([
+    import('./db/repo.js'), import('./db/sync.js'), import('./ui/shell.js'), import('./router.js'), import('./ui/day-score.js'),
   ]);
   if (id !== screen) return;
   app.teardown = () => sync.stopSync();
   await sync.startSync(app.userId);
   if (id !== screen) return;
-  if (!await repo.settings()) await firstSync(repo, sync);
+  if (!await repo.isLoaded()) await firstSync(repo, sync);
   if (id !== screen) return;
 
+  const stopScores = startScoreKeeper(repo);
   const shell = createShell(root, { repo });
   const router = startRouter({ outlet: shell.outlet, repo, onChange: shell.setActive });
   // The gate can open or close from another device: redraw a page that shows the wrong side of it.
@@ -99,6 +100,7 @@ async function enter(session) {
   });
   app.teardown = () => {
     stopGate();
+    stopScores();
     router.stop();
     shell.destroy();
     return sync.stopSync();

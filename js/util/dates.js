@@ -84,8 +84,20 @@ export function nextPayday(startIso) {
   return startIso < last ? last : `${addDays(last, 1).slice(0, 7)}-15`;
 }
 
+const formatters = new Map();
+
 /** 'Sun, Nov 7' by default; pass Intl.DateTimeFormat options to change it. */
 export function formatDay(iso, opts = { weekday: 'short', month: 'short', day: 'numeric' }) {
   if (!isValidIso(iso)) return '';
-  return new Intl.DateTimeFormat('en-US', { ...opts, timeZone: 'UTC' }).format(new Date(toMs(iso)));
+  // Building a formatter is slow, and a heatmap page formats over a thousand days.
+  const key = JSON.stringify(opts);
+  if (!formatters.has(key)) formatters.set(key, new Intl.DateTimeFormat('en-US', { ...opts, timeZone: 'UTC' }));
+  return formatters.get(key).format(new Date(toMs(iso)));
+}
+
+/** 'Oct 5–11' or 'Sep 28 – Oct 4'. @param {string} from @param {string} to */
+export function formatRange(from, to) {
+  const short = (iso) => formatDay(iso, { month: 'short', day: 'numeric' });
+  if (from === to) return short(from);
+  return from.slice(0, 7) === to.slice(0, 7) ? `${short(from)}–${Number(to.slice(8))}` : `${short(from)} – ${short(to)}`;
 }

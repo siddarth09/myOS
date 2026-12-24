@@ -1,21 +1,31 @@
-/** Live redraws for Today, Weekly review, Money and Diet: quiet, and careful about focus, scroll and open tables. */
-import { h } from '../dom.js';
+/** Shared by the views: styles, quiet redraws that keep focus, scroll and open tables, and one-tap saves. */
+import { h } from './dom.js';
+import { toast } from './components/toast.js';
 
-const sheets = new Map();
+/** Load css/views/<name>.css once. Resolves when it applies, so a view never flashes unstyled; if it fails, the plain page still works. */
+export function viewStyle(name) {
+  const href = new URL(`../../css/views/${name}.css`, import.meta.url).href;
+  const present = [...document.querySelectorAll('link[rel="stylesheet"]')].find((l) => l.href === href);
+  if (present?.sheet) return Promise.resolve();
+  const link = present ?? h('link', { rel: 'stylesheet', href });
+  if (!present) document.head.append(link);
+  return new Promise((resolve) => {
+    link.addEventListener('load', resolve, { once: true });
+    link.addEventListener('error', resolve, { once: true });
+    setTimeout(resolve, 3000); // it may have failed before anyone listened
+  });
+}
 
-/** Link css/views/<name>.css once. Resolves when it applies, or failed: an unstyled page still works. */
-export function viewCss(name) {
-  if (!sheets.has(name)) {
-    const href = new URL(`../../../css/views/${name}.css`, import.meta.url).href;
-    const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find((l) => l.href === href);
-    sheets.set(name, link?.sheet ? Promise.resolve() : new Promise((resolve) => {
-      const el = link ?? h('link', { rel: 'stylesheet', href });
-      el.addEventListener('load', resolve, { once: true });
-      el.addEventListener('error', () => { sheets.delete(name); resolve(); }, { once: true });
-      if (!link) document.head.append(el);
-    }));
+/** Run a save that has no form around it, and say so when it fails. @returns {Promise<boolean>} */
+export async function attempt(work, okMessage) {
+  try {
+    await work();
+    if (okMessage) toast(okMessage, { kind: 'ok' });
+    return true;
+  } catch (err) {
+    toast(err?.message || 'That did not save. Try again.', { kind: 'error' });
+    return false;
   }
-  return sheets.get(name);
 }
 
 const FOCUSABLE = 'button, a[href], input, select, textarea, summary, [tabindex]';
@@ -28,7 +38,10 @@ function keepPlace(root) {
   const key = active && nameOf(active);
   const nth = active ? [...root.querySelectorAll(FOCUSABLE)].filter((el) => nameOf(el) === key).indexOf(active) : -1;
   const scroll = window.scrollY;
+  // null: stay at the newest end
+  const scrolled = [...root.querySelectorAll('.scroll-x')].map((el) => (el.scrollLeft > 0 && el.scrollLeft + el.clientWidth < el.scrollWidth - 2 ? el.scrollLeft : null));
   return () => {
+    [...root.querySelectorAll('.scroll-x')].forEach((el, i) => { el.scrollLeft = scrolled[i] ?? (el.querySelector('.heatmap') ? el.scrollWidth : 0); });
     for (const d of root.querySelectorAll('details')) if (open.has(d.closest('section')?.querySelector('h2')?.textContent ?? '')) d.open = true;
     if (window.scrollY !== scroll) window.scrollTo(0, scroll);
     if (!active) return;
@@ -50,7 +63,7 @@ const visible = (key, value) => (key === 'updated_at' || key === 'edited_at' ? u
  * @returns {Promise<{reload: () => Promise<void>, redraw: () => void, stop: () => void, stopped: () => boolean}>}
  */
 export async function live(root, repo, { tables, load, draw, styles = [] }) {
-  let [data] = await Promise.all([load(), ...styles.map(viewCss)]);
+  let [data] = await Promise.all([load(), ...styles.map(viewStyle)]);
   let seen = JSON.stringify(data, visible);
   let stopped = false;
   let run = 0;

@@ -22,6 +22,12 @@ export function niceTicks(min, max, count = 4, whole = false) {
   return ticks;
 }
 
+/** Center of a middle-anchored axis label, moved inward when it would run off the drawing. */
+function keepIn(text, x, width) {
+  const half = (String(text).length * 6.6) / 2 + 1;
+  return Math.max(half, Math.min(width - half, x));
+}
+
 const compact = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 const big = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 const defaultFormat = (unit) => (v) => `${compact.format(v)}${unit ? ` ${unit}` : ''}`;
@@ -91,11 +97,11 @@ export function chartFrame(o, drawMarks, kind) {
       kind.line ? null : drawMarks(ctx),
       target && [
         svg('line', { class: 'chart-target', x1: box.left, x2: box.right, y1: y(target.value), y2: y(target.value) }),
-        svg('text', { class: 'chart-axis', x: box.right, y: y(target.value) - 7, 'text-anchor': 'end' }, `${target.label ?? 'Target'} ${format(target.value)}`),
+        svg('text', { class: 'chart-axis chart-target-label', x: box.right, y: y(target.value) - 7, 'text-anchor': 'end' }, `${target.label ?? 'Target'} ${format(target.value)}`),
       ],
       kind.line ? drawMarks(ctx) : null,
       // Count back from the newest label so the latest period is always named.
-      labels.map((l, i) => (lastShown - i) % every === 0 && svg('text', { class: 'chart-axis', x: x(i), y: height - 6, 'text-anchor': 'middle' }, l))));
+      labels.map((l, i) => (lastShown - i) % every === 0 && svg('text', { class: 'chart-axis', x: keepIn(l, x(i), width), y: height - 6, 'text-anchor': 'middle' }, l))));
     if (active >= 0) show(active);
   }
 

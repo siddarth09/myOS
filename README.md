@@ -118,6 +118,12 @@ npm test              # logic, sync rules, and the offline file list
 bash tests/sql/run.sh # database rules; needs the local Supabase running
 ```
 
+The browser tests also need the local Supabase, plus Playwright installed anywhere outside the repo. Each file's header says what it covers:
+
+```sh
+PLAYWRIGHT_PATH=/path/to/node_modules node tests/e2e/app-tour.mjs   # also sync.mjs, offer-gate.mjs, shell.mjs
+```
+
 After adding, renaming or removing a CSS or JS file, refresh the offline list:
 
 ```sh

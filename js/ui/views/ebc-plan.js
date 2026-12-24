@@ -1,9 +1,10 @@
 /** Everest training by week, with phases and logged actuals. */
 import { h } from '../dom.js';
 import { badge, button, dataRow, emptyState, formModal, icon, panel, progressBar } from '../components/index.js';
-import { addDays, diffDays, endOfWeek, formatDay, startOfWeek } from '../../util/dates.js';
+import { addDays, diffDays, endOfWeek, formatDay, formatRange, startOfWeek } from '../../util/dates.js';
 import { createTrainingPlans } from '../training-plans.js';
-import { attempt, formatRange, plural } from './half-shared.js';
+import { attempt } from '../live.js';
+import { plural } from '../../util/format.js';
 
 const KINDS = {
   stairs: 'Stairs', weighted_hike: 'Weighted hike', cardio_base: 'Easy cardio', strength: 'Strength', back_to_back: 'Back-to-back hike', rest: 'Rest',
@@ -50,7 +51,7 @@ function openCompleteForm(repo, s) {
 function sessionRow(repo, s, todayIso) {
   const rest = s.kind === 'rest';
   const missed = !rest && !s.completed && s.date < todayIso;
-  const state = s.completed ? badge('Done', 'ok') : rest ? null : s.date === todayIso ? badge('Today', 'cyan') : missed ? badge('Not logged', 'warn') : null;
+  const state = rest ? null : s.completed ? badge('Done', 'ok') : s.date === todayIso ? badge('Today', 'cyan') : missed ? badge('Not logged', 'warn') : null;
   const row = dataRow({
     title: h('span', null, h('span', { class: 'plan-day' }, formatDay(s.date, { weekday: 'short' })), ' ', KINDS[s.kind]),
     badge: state, done: s.completed,
@@ -64,7 +65,7 @@ function sessionRow(repo, s, todayIso) {
   if (rest) row.classList.add('plan-row--rest');
   if (!rest && (s.completed || s.date <= todayIso)) {
     row.append(h('span', { class: 'plan-row-action' }, button({
-      label: s.completed ? 'Edit' : 'Mark complete', small: true, kind: s.date === todayIso && !s.completed ? 'primary' : 'ghost', onClick: () => openCompleteForm(repo, s),
+      label: s.completed ? 'Edit session' : 'Mark complete', small: true, kind: s.date === todayIso && !s.completed ? 'primary' : 'ghost', onClick: () => openCompleteForm(repo, s),
     })));
   }
   return row;

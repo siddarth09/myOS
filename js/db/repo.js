@@ -3,10 +3,10 @@
  * so everything works offline. Changes the server refuses are reported by sync.js onStatus.
  */
 import { gateOpen } from '../core/gate.js';
-import { getDb, currentUserId, hasIndex } from './local.js';
+import { getDb, currentUserId, getMeta, hasIndex } from './local.js';
 import { subscribe } from './bus.js';
 import { naturalId } from './schema.js';
-import { removeRows, saveRows } from './write.js';
+import { onLogged, removeRows, saveRows } from './write.js';
 import { confirmOffer, revokeOffer, setManualUnlock } from './gate-actions.js';
 import { discardOfferFile, extractOfferAI, offerFileUrl, saveOfferFile } from './files.js';
 import { exportJson, importJson, previewImport } from './transfer.js';
@@ -55,11 +55,14 @@ async function get(table, id) {
 }
 
 const first = async (table, where) => (await list(table, { where, limit: 1 }))[0];
-const saveMany = (table, partials) => saveRows(table, partials);
-const save = async (table, partial) => (await saveRows(table, [partial]))[0];
+const saveMany = (table, partials) => saveRows(table, partials, { tick: true });
+const save = async (table, partial) => (await saveRows(table, [partial], { tick: true }))[0];
 
 /** The settings row; undefined until a new device has loaded its data. */
 const settings = () => first('settings');
+
+/** Whether everything has been downloaded once. Until then rows are missing, so nothing may be computed from them and saved. */
+const isLoaded = async () => Boolean(await getMeta(getDb(), 'loaded'));
 
 async function updateSettings(patch) {
   const current = await settings();
@@ -92,9 +95,9 @@ export const repo = {
   list, get, first, save, saveMany,
   remove: (table, id) => removeRows(table, [id]),
   removeMany: removeRows,
-  settings, updateSettings, gateState, checkHabit, upsertByDate,
+  settings, isLoaded, updateSettings, gateState, checkHabit, upsertByDate,
   confirmOffer, revokeOffer, setManualUnlock,
   saveOfferFile, discardOfferFile, offerFileUrl, extractOfferAI,
-  subscribe,
+  subscribe, onLogged,
   exportJson, previewImport, importJson, resetLocal, today,
 };

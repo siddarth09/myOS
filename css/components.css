@@ -43,11 +43,12 @@
 .scroll-x { overflow-x: auto; overscroll-behavior-x: contain; }
 .grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s4); }
 .grid-12 > * { grid-column: span 12; min-width: 0; }
+.grid-12 > .stack--lg { gap: var(--s4); }  /* a column of panels keeps the grid's spacing */
 @media (min-width: 600px) {
   .grid-12 > :is(.col-3, .col-4, .col-5, .col-6) { grid-column: span 6; }
 }
 @media (min-width: 900px) {
-  .grid-12 { gap: var(--s5); }
+  .grid-12, .grid-12 > .stack--lg { gap: var(--s5); }
   .grid-12 > .col-3 { grid-column: span 3; }
   .grid-12 > .col-4 { grid-column: span 4; }
   .grid-12 > .col-5 { grid-column: span 5; }
@@ -207,7 +208,7 @@
 .segmented span { display: flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 var(--s3); border-radius: var(--radius-chip); color: var(--text-2); font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; }
 .segmented input:checked + span { background: var(--sealed); color: var(--text-1); }
 .segmented input:focus-visible + span { outline: 2px solid var(--cyan); outline-offset: -2px; }
-@media (pointer: coarse) { .segmented span { min-height: var(--tap); } }
+@media (pointer: coarse) { .segmented span { min-width: var(--tap); min-height: var(--tap); } }
 
 /* Forms */
 .field { display: grid; gap: 6px; align-content: start; min-width: 0; }

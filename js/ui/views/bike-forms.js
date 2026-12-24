@@ -1,7 +1,7 @@
 /** Bike and purchase forms. */
 import { formModal, toast } from '../components/index.js';
 import { formatMoney } from '../../util/format.js';
-import { attempt } from './half-shared.js';
+import { attempt } from '../live.js';
 
 export const bikeName = (b) => [b?.brand, b?.model].filter(Boolean).join(' ') || 'Bike';
 const lines = (text) => (text ?? '').split('\n').map((s) => s.trim()).filter(Boolean);
@@ -20,7 +20,7 @@ export async function deleteBike(repo, bike) {
 /** @param {{ bike?: object, purchased?: boolean }} o purchased: this bike was bought, so it cannot be deleted from here */
 export function openBikeForm(repo, { bike, purchased } = {}) {
   formModal({
-    title: bike ? `Edit ${bikeName(bike)}` : 'Add a bike',
+    title: bike ? `Edit ${bikeName(bike)}` : 'Add bike',
     submitLabel: bike ? 'Save bike' : 'Add bike',
     wide: true,
     values: bike ? { ...bike, pros: (bike.pros ?? []).join('\n'), cons: (bike.cons ?? []).join('\n') } : { currency: 'USD' },

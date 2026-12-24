@@ -1,24 +1,10 @@
 /** Used by the Half marathon, Everest and Bike views: live redraws, dates, and small save helpers. */
 import { h, mount } from '../dom.js';
-import { confirmDialog, toast } from '../components/index.js';
-import { viewStyle } from './career-style.js';
-import { formatDay } from '../../util/dates.js';
-
-export { viewStyle };
+import { confirmDialog } from '../components/index.js';
+import { attempt } from '../live.js';
 
 export const LONG_DATE = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' };
 export const SHORT_DATE = { month: 'short', day: 'numeric' };
-
-/** 'Oct 5–11' or 'Sep 28 – Oct 4'. */
-export function formatRange(from, to) {
-  if (from === to) return formatDay(from, SHORT_DATE);
-  return from.slice(0, 7) === to.slice(0, 7)
-    ? `${formatDay(from, SHORT_DATE)}–${Number(to.slice(8))}`
-    : `${formatDay(from, SHORT_DATE)} – ${formatDay(to, SHORT_DATE)}`;
-}
-
-/** '3 days', '1 day'. */
-export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const nameOf = (el) => el.getAttribute('aria-label') || el.textContent.trim() || el.closest('label')?.textContent.trim();
 
@@ -62,19 +48,15 @@ export async function liveView(root, { repo, tables, draw }) {
   const stop = repo.subscribe(tables, () => {
     if (!left) redraw().catch((err) => { console.error('View did not refresh', err); });
   });
-  return () => { left = true; stop(); };
-}
-
-/** Run a save from a button, showing a failure in plain words. @returns {Promise<boolean>} */
-export async function attempt(fn, okMessage) {
-  try {
-    await fn();
-    if (okMessage) toast(okMessage, { kind: 'ok' });
-    return true;
-  } catch (err) {
-    toast(err?.message || 'That did not save. Try again.', { kind: 'error' });
-    return false;
-  }
+  // After midnight, "today" on an open page is stale.
+  let day = repo.today();
+  const onVisible = () => {
+    if (document.visibilityState !== 'visible' || repo.today() === day) return;
+    day = repo.today();
+    redraw().catch((err) => { console.error('View did not refresh', err); });
+  };
+  document.addEventListener('visibilitychange', onVisible);
+  return () => { left = true; stop(); document.removeEventListener('visibilitychange', onVisible); };
 }
 
 /** Ask, delete, confirm. */

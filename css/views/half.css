@@ -31,7 +31,8 @@
 .plan-cell { color: var(--text-1); text-align: left; overflow: hidden; cursor: pointer; }
 .plan-cell:hover { background-color: var(--bg-3); }
 .plan-cell[aria-pressed="true"] { background: var(--sealed); }
-.plan-cell--outside { opacity: 0.45; }
+.plan-cell--outside { background: transparent; }
+.plan-cell--outside .plan-cell-kind, .plan-cell--outside .plan-cell-km { color: var(--text-3); }
 .plan-cell-day { display: flex; justify-content: space-between; align-items: center; color: var(--text-2); }
 .plan-cell[aria-current="date"] .plan-cell-day { color: var(--text-1); font-weight: 600; }
 .plan-cell[data-state="done"] .plan-cell-day { color: var(--cyan); }

@@ -1,10 +1,9 @@
 /** Half plan panels: this week, the month calendar, and the weekly distance chart. */
 import { h } from '../dom.js';
 import { badge, barChart, button, dataRow, icon, panel } from '../components/index.js';
-import { addDays, addMonths, endOfMonth, endOfWeek, formatDay, rangeDays, startOfMonth, startOfWeek } from '../../util/dates.js';
+import { addDays, addMonths, endOfMonth, endOfWeek, formatDay, formatRange, rangeDays, startOfMonth, startOfWeek } from '../../util/dates.js';
 import { formatDistance, formatPace, kmToMi } from '../../util/format.js';
 import { RUN_KINDS, openRunForm } from './half-run-form.js';
-import { formatRange } from './half-shared.js';
 
 export const KIND_LABEL = { ...RUN_KINDS, rest: 'Rest', cross: 'Cross-training' };
 const CELL_LABEL = { ...RUN_KINDS, intervals: 'Intvl', rest: '', cross: 'Cross' };
@@ -145,6 +144,7 @@ export function mileagePanel({ sessions, runs, units, todayIso }) {
     const km = rows.filter((r) => r.date >= w && r.date <= to).reduce((sum, r) => sum + Number(r[col] ?? 0), 0);
     return Number((units === 'mi' ? kmToMi(km) : km).toFixed(1));
   };
+  if (!starts.length) return panel({ title: 'Weekly distance', class: 'col-5' }, h('p', { class: 'muted' }, 'Planned and run distance per week appears here once there is a plan or a run.'));
   return panel({ title: 'Weekly distance', class: 'col-5' },
     h('p', { class: 'muted small' }, 'Weeks start on Monday.'),
     barChart({

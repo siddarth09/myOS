@@ -111,6 +111,11 @@ function outlook({ goal, saved, target }, todayIso) {
 function content(repo, data, refresh) {
   const { goal, rows, saved, target, currency, open } = data;
   const hasTarget = Number(target) > 0;
+  const main = [
+    open && button({ label: 'Add contribution', icon: 'plus', kind: hasTarget ? 'primary' : 'ghost', small: true, onClick: () => { openContributionForm(repo, goal, null, refresh); } }),
+    button({ label: hasTarget ? 'Edit goal' : 'Set target', kind: hasTarget ? 'ghost' : 'primary', small: true, onClick: () => { openSavingsGoalForm(repo, goal, refresh); } }),
+  ];
+  if (!hasTarget) main.reverse(); // the next step comes first
   return [
     h('div', { class: 'stat-row' },
       stat({ label: 'Saved', value: formatMoney(saved, currency), note: hasTarget ? `of ${formatMoney(target, currency)}` : 'No target set' }),
@@ -118,8 +123,7 @@ function content(repo, data, refresh) {
     hasTarget && progressBar({ value: saved, max: target, color: saved >= target ? 'ok' : 'cyan', label: `${goal.title} savings`, valueText: `${formatMoney(saved, currency)} of ${formatMoney(target, currency)}` }),
     h('p', { class: 'muted small' }, outlook(data, repo.today())),
     h('div', { class: 'btn-row' },
-      open && button({ label: 'Add contribution', icon: 'plus', kind: hasTarget ? 'primary' : 'ghost', small: true, onClick: () => { openContributionForm(repo, goal, null, refresh); } }),
-      button({ label: hasTarget ? 'Edit goal' : 'Set target', kind: hasTarget ? 'ghost' : 'primary', small: true, onClick: () => { openSavingsGoalForm(repo, goal, refresh); } }),
+      main,
       rows.length > 0 && button({ label: `History (${rows.length})`, small: true, onClick: () => { openHistory(repo, goal.id, refresh); } })),
     !open && h('p', { class: 'muted small' }, 'Contributions open with your offer. You can set the target now.'),
   ];

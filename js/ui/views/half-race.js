@@ -2,9 +2,9 @@
 import { h } from '../dom.js';
 import { button, confirmDialog, formModal, panel, stat, toast } from '../components/index.js';
 import { diffDays, formatDay } from '../../util/dates.js';
-import { formatDistance, formatDuration, formatPace, kmToMi, miToKm, parseDuration } from '../../util/format.js';
+import { formatDistance, formatDuration, formatPace, kmToMi, miToKm, parseDuration, plural } from '../../util/format.js';
 import { createTrainingPlans, findClashes, settleRaceGoal } from '../training-plans.js';
-import { LONG_DATE, notice, plural } from './half-shared.js';
+import { LONG_DATE, notice } from './half-shared.js';
 
 const HALF_KM = 21.0975;
 

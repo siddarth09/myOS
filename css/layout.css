@@ -188,7 +188,7 @@
 .nav-count { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--warn); color: var(--on-light); font-size: var(--fs-xs); font-weight: 600; line-height: 20px; text-align: center; }
 .tabbar .nav-extra { position: absolute; top: 6px; left: calc(50% + 9px); }
 .tabbar .nav-extra svg { width: 12px; height: 12px; }
-@media (max-width: 419px) { .app-header .wordmark-text { display: none; } }
+@media (max-width: 419px) { .app-header .wordmark { min-width: var(--tap); } .app-header .wordmark-text { display: none; } }
 @media (min-width: 900px) { .app-main { max-width: none; } .app-main > .view { max-width: var(--content-max); margin-inline: auto; } }
 
 /* Hub pages: Train and More */

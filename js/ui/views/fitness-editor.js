@@ -2,7 +2,7 @@
 import { h, field, nextId } from '../dom.js';
 import { formModal, button, icon, toast } from '../components/index.js';
 import { uuid } from '../../util/id.js';
-import { dayInText, rescore } from './habits-kit.js';
+import { dayInText } from './habits-kit.js';
 import { byExercise, exerciseKey, kg, lastSets, newRecords, personalRecords, setsText } from './fitness-stats.js';
 
 export const KINDS = { gym: 'Gym', run: 'Run', hike: 'Hike', mobility: 'Mobility', other: 'Other' };
@@ -169,12 +169,11 @@ export function openWorkoutEditor(repo, { workouts, sets, workout, copyFrom, dra
       const gone = existing.filter((s) => !kept.has(s.id)).map((s) => s.id);
       if (gone.length) await repo.removeMany('workout_sets', gone);
       saved = true;
-      rescore(repo, data.date, workout?.date);
       const after = personalRecords([...workouts.filter((w) => w.id !== id), { id, date: data.date }], [...sets.filter((s) => s.workout_id !== id), ...rows]);
       const records = newRecords(before, after);
       toast(records.length ? `Workout saved. New heaviest: ${records.map((r) => `${r.name} ${kg(r.heaviest.weight)}`).join(', ')}.` : 'Workout saved.', { kind: 'ok' });
     },
-    onDelete: workout && (async () => { await repo.remove('workouts', workout.id); saved = true; rescore(repo, workout.date); }),
+    onDelete: workout && (async () => { await repo.remove('workouts', workout.id); saved = true; }),
     deleteLabel: 'Delete workout',
     deleteMessage: 'This removes the workout and its sets from every device.',
   });

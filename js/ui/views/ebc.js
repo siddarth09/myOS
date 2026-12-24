@@ -9,7 +9,8 @@ import { ebcPlanMode, findRaceRun, trekStartOf } from '../training-plans.js';
 import { checklistPanel } from './ebc-checklists.js';
 import { planPanel } from './ebc-plan.js';
 import { conflictNotice, notesPanel, trekCard } from './ebc-trek.js';
-import { liveView, notice, viewStyle } from './half-shared.js';
+import { liveView, notice } from './half-shared.js';
+import { viewStyle } from '../live.js';
 
 const TABLES = ['treks', 'trek_plan_sessions', 'checklist_items', 'savings_goals', 'savings_contributions', 'races', 'runs', 'run_plan_sessions', 'goals', 'settings'];
 

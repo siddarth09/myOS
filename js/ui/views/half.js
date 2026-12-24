@@ -9,7 +9,8 @@ import { findRaceRun, halfPlanMode, settleRaceGoal } from '../training-plans.js'
 import { calendarPanel, mileagePanel, weekPanel } from './half-plan.js';
 import { modeNotice, openPlanForm, raceCard } from './half-race.js';
 import { RUN_KINDS, askDeleteRun, openRunForm } from './half-run-form.js';
-import { LONG_DATE, SHORT_DATE, liveView, viewStyle } from './half-shared.js';
+import { LONG_DATE, SHORT_DATE, liveView } from './half-shared.js';
+import { viewStyle } from '../live.js';
 
 const TABLES = ['races', 'run_plan_sessions', 'runs', 'goals', 'settings'];
 const PAGE = 8;
@@ -35,7 +36,7 @@ function runsPanel(repo, { runs, sessions, units }, ui, redraw) {
     runs.length
       ? h('div', { class: 'rows' }, shown.map((r) => runRow(repo, r, sessions, units)))
       : emptyState({ title: 'No runs yet', body: 'Log your first run. If it matches a planned day, it is linked for you.', actionLabel: 'Log run', onAction: () => openRunForm(repo) }),
-    runs.length > shown.length && button({ label: `Show older runs (${runs.length - shown.length})`, small: true, onClick: () => { ui.shown += 20; redraw(); } }));
+    runs.length > shown.length && button({ label: `Show ${Math.min(runs.length - shown.length, 20)} more`, small: true, onClick: () => { ui.shown += 20; redraw(); } }));
 }
 
 export async function render(root, { repo, navigate }) {

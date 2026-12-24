@@ -3,9 +3,9 @@ import { h, mount } from '../dom.js';
 import { badge, button, icon, openModal, segmented, toast } from '../components/index.js';
 import { parseCsv } from '../../core/money.js';
 import { formatDay } from '../../util/dates.js';
-import { formatMoney } from '../../util/format.js';
-import { attempt, plural } from './habits-kit.js';
+import { formatMoney, plural } from '../../util/format.js';
 import { categoryNames, flipKinds, mapKey, markDuplicates } from './money-match.js';
+import { attempt } from '../live.js';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const PREVIEW_ROWS = 200;

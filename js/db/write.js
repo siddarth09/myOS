@@ -3,6 +3,7 @@ import { isUnlocked } from '../core/gate.js';
 import { checkFood } from '../core/diet-guard.js';
 import { uuid } from '../util/id.js';
 import { getDb, currentUserId } from './local.js';
+import { tickScope, ticksFor } from './habit-ticks.js';
 import { emitChange } from './bus.js';
 import { GATED_TABLES } from './tables.js';
 import { nextPayday } from '../util/dates.js';
@@ -102,16 +103,47 @@ async function cascade(db, table, before, after, now) {
   }
 }
 
-/** @param {string} table @param {object[]} partials @returns {Promise<object[]>} the full rows */
-export async function saveRows(table, partials) {
+const DAY_COLUMN = { applications: 'applied_on', outreach: 'sent_on' };
+const dayListeners = new Set();
+
+/**
+ * Hear which days a write on this device belongs to, before and after the change. Pulls and imports stay silent.
+ * @param {(table: string, days: string[]) => void} cb @returns {() => void} unsubscribe
+ */
+export function onLogged(cb) {
+  dayListeners.add(cb);
+  return () => dayListeners.delete(cb);
+}
+
+/**
+ * @param {string} table @param {object[]} partials
+ * @param {{ tick?: boolean }} [options] tick: also tick the seeded habits these logs complete
+ * @returns {Promise<object[]>} the full rows
+ */
+export async function saveRows(table, partials, { tick = false } = {}) {
   const db = getDb();
   const userId = currentUserId();
-  const rows = await db.transaction('rw', scope(db, table), async () => {
+  const extra = tick ? tickScope(table) : [];
+  let ticked = false;
+  const days = new Set();
+  const dayOf = (row) => row?.[DAY_COLUMN[table] ?? 'date'];
+  const rows = await db.transaction('rw', [...new Set([...scope(db, table), ...extra.map((t) => db.table(t))])], async () => {
     const out = [];
-    for (const partial of partials) out.push(await writeOne(db, userId, table, partial));
+    for (const partial of partials) {
+      const before = partial.id ? await db.table(table).get(partial.id) : undefined;
+      const row = await writeOne(db, userId, table, partial);
+      out.push(row);
+      for (const day of [dayOf(before), dayOf(row)]) if (day) days.add(day);
+      if (!extra.length) continue;
+      for (const check of await ticksFor(db, userId, table, row, before)) {
+        await writeOne(db, userId, 'habit_checks', check);
+        ticked = true;
+      }
+    }
     return out;
   }).catch((err) => { throw storageError(err); });
-  if (rows.length) emitChange([table, ...(CHILDREN[table] ?? []).map(([child]) => child), 'outbox']);
+  if (rows.length) emitChange([table, ...(CHILDREN[table] ?? []).map(([child]) => child), ...(ticked ? ['habit_checks'] : []), 'outbox']);
+  if (days.size) dayListeners.forEach((cb) => cb(table, [...days]));
   return rows;
 }
 

@@ -2,7 +2,7 @@
 import { h, mount } from '../dom.js';
 import { button, dataRow, emptyState, formModal, openModal, toast } from '../components/index.js';
 import { formatMoney } from '../../util/format.js';
-import { attempt } from './habits-kit.js';
+import { attempt } from '../live.js';
 
 /** Add or edit a transaction. Switching between expense and income swaps the category list. */
 export async function openTransaction(repo, { row, kind = 'expense', date, onSaved } = {}) {

@@ -1,6 +1,7 @@
 /** Application rules and dialogs shared by Career, the dashboard, quick log and the offer flow. */
 import { h, nextId } from './dom.js';
 import { confirmDialog, dataRow, formModal, toast } from './components/index.js';
+import { plural } from '../util/format.js';
 import { addDays, diffDays, formatDay, startOfWeek, endOfWeek } from '../util/dates.js';
 
 export const STATUSES = [
@@ -186,8 +187,6 @@ export async function weekCounts(repo, todayIso) {
   };
 }
 
-const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
 /**
  * The one career thing to do next: overdue follow-ups first, then the weekly gap.
  * @returns {Promise<{kind:'follow_up'|'target'|'clear', title:string, detail:string, application?:object, outreach?:object}>}
@@ -209,13 +208,13 @@ export async function nextCareerAction(repo, todayIso) {
   ].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
   if (due.length) {
     const [{ on, who, what, ...subject }] = due;
-    const more = due.length > 1 ? `${count(due.length - 1, 'more follow-up')} waiting` : null;
+    const more = due.length > 1 ? `${plural(due.length - 1, 'more follow-up')} waiting` : null;
     return { kind: 'follow_up', title: `Follow up with ${who}`, detail: [what, dueText(on, todayIso), more].filter(Boolean).join(' · '), ...subject };
   }
   const gaps = [
     [week.applicationTarget - week.applications, 'application'],
     [week.outreachTarget - week.outreach, 'outreach message'],
-  ].filter(([n]) => n > 0).map(([n, noun]) => count(n, noun));
+  ].filter(([n]) => n > 0).map(([n, noun]) => plural(n, noun));
   if (gaps.length) return { kind: 'target', title: `Send ${gaps.join(' and ')}`, detail: 'Still to go this week, by Sunday' };
   return { kind: 'clear', title: 'Career is on track', detail: 'Weekly targets are met and nothing needs a follow-up.' };
 }

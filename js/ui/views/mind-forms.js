@@ -1,7 +1,7 @@
 /** Forms for practice, trainer sessions, journal and sleep. */
 import { formModal } from '../components/index.js';
 import { field, h } from '../dom.js';
-import { dayName, rescore, scale, toNumber } from './habits-kit.js';
+import { dayName, scale, toNumber } from './habits-kit.js';
 
 export const PRACTICES = {
   morning_meditation: { label: 'Morning meditation', icon: 'sun', minutes: 30 },
@@ -33,9 +33,8 @@ export function openPracticeForm(repo, sessions, { kind = 'morning_meditation', 
     ],
     onSubmit: async (data) => {
       await repo.save('meditation_sessions', { ...(entry && { id: entry.id }), ...data, quality: toNumber(data.quality) });
-      rescore(repo, data.date, entry?.date);
     },
-    onDelete: entry && (async () => { await repo.remove('meditation_sessions', entry.id); rescore(repo, entry.date); }),
+    onDelete: entry && (() => repo.remove('meditation_sessions', entry.id)),
     deleteLabel: 'Delete entry',
   });
   if (entry) return;

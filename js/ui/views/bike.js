@@ -3,11 +3,12 @@ import { h } from '../dom.js';
 import { badge, button, confirmDialog, emptyState, icon, moduleHeader, panel, renderSealed, stat } from '../components/index.js';
 import { isUnlocked } from '../../core/gate.js';
 import { formatDay } from '../../util/dates.js';
-import { formatMoney } from '../../util/format.js';
+import { formatMoney, plural } from '../../util/format.js';
 import { goalProgress } from '../goal-progress.js';
 import { savingsPanel } from '../savings.js';
 import { bikeName, deleteBike, openBikeForm, openPurchaseForm } from './bike-forms.js';
-import { LONG_DATE, attempt, liveView, plural, viewStyle } from './half-shared.js';
+import { LONG_DATE, liveView } from './half-shared.js';
+import { attempt, viewStyle } from '../live.js';
 
 const TABLES = ['bikes', 'bike_purchase', 'savings_goals', 'savings_contributions', 'goals', 'settings'];
 
@@ -71,7 +72,7 @@ function buyPanel(repo, { purchase, bikes, shortlist, goal }) {
       : 'Add the bike you are buying to your research first, then record the purchase here.'),
     h('div', null, bikes.length
       ? button({ label: 'Record purchase', kind: 'primary', icon: 'bike', onClick: () => openPurchaseForm(repo, { bikes, goal, bikeId: pick }) })
-      : button({ label: 'Add a bike', icon: 'plus', onClick: () => openBikeForm(repo) })));
+      : button({ label: 'Add bike', icon: 'plus', onClick: () => openBikeForm(repo) })));
 }
 
 export async function render(root, { repo, navigate }) {
@@ -105,7 +106,7 @@ export async function render(root, { repo, navigate }) {
           purchase && buyPanel(repo, { purchase, bikes, shortlist, goal }), purchase && savings,
           panel({ title: 'Research', class: 'col-12 panel--flat' }, bikes.length
             ? h('div', { class: 'bike-cards' }, sorted.map((b) => bikeCard(repo, b, { bought: purchase?.bike_id === b.id })))
-            : emptyState({ title: 'No bikes yet', body: 'Add the first one you are curious about, with its price and what you like or dislike.', actionLabel: 'Add a bike', onAction: () => openBikeForm(repo) })),
+            : emptyState({ title: 'No bikes yet', body: 'Add the first one you are curious about, with its price and what you like or dislike.', actionLabel: 'Add bike', onAction: () => openBikeForm(repo) })),
           comparePanel(shortlist, bikes),
           !purchase && buyPanel(repo, { bikes, shortlist, goal }), !purchase && savings),
       ];

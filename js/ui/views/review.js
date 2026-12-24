@@ -2,27 +2,21 @@
 import { h } from '../dom.js';
 import { badge, barChart, button, confirmDialog, icon, lineChart, moduleHeader, panel, progressBar, stat, toast } from '../components/index.js';
 import { weeklyScore } from '../../core/score.js';
-import { addDays, endOfWeek, formatDay, isValidIso, rangeDays, startOfWeek } from '../../util/dates.js';
-import { formatDistance, formatMoney, formatNumber } from '../../util/format.js';
-import { accountStart, refreshDailyScore, SCORE_SOURCES, startScoreKeeper } from '../day-score.js';
-import { attempt, plural } from './habits-kit.js';
-import { live } from './dashboard-live.js';
+import { addDays, endOfWeek, formatDay, formatRange, isValidIso, rangeDays, startOfWeek } from '../../util/dates.js';
+import { formatDistance, formatMoney, formatNumber, plural } from '../../util/format.js';
+import { accountStart, refreshDailyScore, SCORE_SOURCES } from '../day-score.js';
 import { reviewForm } from './review-form.js';
 import { canReview, defaultWeek, firstWeek, notices, weekStats } from './review-stats.js';
+import { attempt, live } from '../live.js';
 
 const TABLES = [...SCORE_SOURCES, 'daily_scores', 'weekly_reviews', 'transactions', 'sleep_logs'];
 
+export const weekName = (week) => formatRange(week, endOfWeek(week));
 const short = (iso) => formatDay(iso, { month: 'short', day: 'numeric' });
-/** 'Dec 21 – 27' */
-export function weekName(week) {
-  const end = endOfWeek(week);
-  return `${short(week)} – ${week.slice(0, 7) === end.slice(0, 7) ? Number(end.slice(8)) : short(end)}`;
-}
 const longDay = (iso) => formatDay(iso, { weekday: 'long' });
 
 /** @param {HTMLElement} root @param {{params: {week?: string}, repo: object, navigate: Function}} ctx */
 export async function render(root, { params, repo, navigate }) {
-  startScoreKeeper(repo);
   const [state, reviews] = await Promise.all([repo.gateState(), repo.list('weekly_reviews')]);
   const thisWeek = startOfWeek(repo.today());
   const first = [firstWeek(state, repo.today()), ...reviews.map((r) => r.week_start)].sort()[0];
