@@ -6,13 +6,14 @@
 import { deterministicId } from '../util/id.js';
 
 /** Bumped with every migration that changes a table. Stamped into JSON exports. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /** Column defaults applied to new rows, and to explicit nulls in not-null columns. */
 export const DEFAULTS = {
   settings: {
     timezone: 'America/New_York', units: 'km', protein_target_g: 110, water_target_ml: 3000, weekly_app_target: 10,
     weekly_outreach_target: 5, base_weekly_km: 15, long_run_km: 8, manual_unlock: false, ai_extraction: false,
+    cold_after_days: 21,
   },
   goals: { gated_by_offer: true, status: 'sealed', progress_pct: 0 },
   companies: { tier: 2, is_humanoid: false },
@@ -36,12 +37,12 @@ export const DEFAULTS = {
 
 const INTEGER = new Set([
   'protein_target_g', 'water_target_ml', 'weekly_app_target', 'weekly_outreach_target', 'tier', 'rating', 'goal_time_s',
-  'week_no', 'duration_s', 'effort', 'sort', 'set_no', 'reps', 'resting_hr', 'quality', 'mood', 'ml', 'target_per_day', 'count',
+  'week_no', 'duration_s', 'effort', 'sort', 'set_no', 'reps', 'resting_hr', 'quality', 'mood', 'ml', 'target_per_day', 'count', 'steps', 'cold_after_days',
 ]);
 const DECIMAL = new Set([
   'base_weekly_km', 'long_run_km', 'progress_pct', 'salary_amount', 'price', 'price_paid', 'target_km', 'target_pace_s_per_km',
   'distance_km', 'pace_s_per_km', 'budget_target', 'duration_min', 'weight_kg', 'rpe', 'waist_cm', 'chest_cm', 'arm_cm',
-  'thigh_cm', 'minutes', 'hours', 'monthly_budget', 'amount', 'target_amount', 'monthly_contribution', 'protein_g', 'kcal', 'score',
+  'thigh_cm', 'minutes', 'hours', 'monthly_budget', 'monthly_cap', 'amount', 'target_amount', 'monthly_contribution', 'protein_g', 'kcal', 'score',
 ]);
 
 /** Columns Postgres computes. Kept locally for the UI, never sent. */
@@ -80,6 +81,7 @@ export function naturalId(userId, table, row) {
     savings_goals: () => row.key,
     habit_checks: () => row.habit_id && row.date && `${row.habit_id}:${row.date}`,
     daily_scores: () => row.date,
+    step_logs: () => row.date,
     weekly_reviews: () => row.week_start,
   }[table]?.();
   return key ? deterministicId(userId, table, key) : null;

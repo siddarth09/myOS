@@ -197,3 +197,12 @@ savedAmount(repo, key) → Promise<{ saved, target, currency, goal }>
 openApplicationForm(repo, application?)    nextCareerAction(repo, todayIso) → Promise<{ kind:'follow_up'|'target'|'clear', title, detail, application? }>
 ```
 Import components from `ui/components/index.js`. Units: store km/kg/ml always; show distances through `format.js` using `settings.units`, and convert input back to km.
+
+## 7. Health sync and career progress
+
+- `settings.monthly_cap` (null = no cap), `settings.cold_after_days` (default 21).
+- `workouts`, `sleep_logs`, `body_metrics` have `source` (`hevy` | `google_health` | null for hand-logged) and `external_id`; `workouts.started_at`. New synced table `step_logs (date, steps, source)`.
+- `health_connections` is server-only: never synced, absent from `TABLES`, unreadable by the client.
+- Edge Function `health-sync` (bearer JWT) takes `{ action }`: `status`, `connect_hevy { api_key }`, `google_start { client_id, client_secret, return_to }` → `{ url }`, `sync`, `disconnect { provider }`. `GET /health-sync/callback` finishes Google's OAuth.
+- `js/db/health.js` wraps it for the UI: `healthStatus()`, `connectHevy(key)`, `startGoogle({...})`, `syncHealth({ force })`, `disconnectHealth(provider)`. Imported rows reach the UI through the normal pull.
+- `js/core/funnel.js` is pure: conversion, response rate, days since last contact, cold applications.

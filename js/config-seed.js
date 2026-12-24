@@ -5,14 +5,14 @@
 import { deterministicId } from './util/id.js';
 import { firstSundayOfNovember } from './util/dates.js';
 
-/** Which goals stay sealed until an offer is confirmed. Copied to goals.gated_by_offer. */
+/** Which goals wait for an offer: only the bike and the two trips. Daily life is open from day one. Copied to goals.gated_by_offer. */
 export const GATE_DEFAULTS = {
   career: false,
   bike: true,
   half_marathon: true,
   ebc: true,
-  fitness_mind: true,
-  life_admin: true,
+  fitness_mind: false,
+  life_admin: false,
 };
 
 const RACE_DATE = firstSundayOfNovember(2027);
@@ -119,14 +119,14 @@ const checklist_items = Object.entries(checklists).flatMap(([list, labels]) => l
 )));
 
 const habits = [
-  ['Morning meditation', 'sun', 'fitness_mind', true],
-  ['Evening cleaning', 'moon', 'fitness_mind', true],
+  ['Morning meditation', 'sun', 'fitness_mind', false],
+  ['Evening cleaning', 'moon', 'fitness_mind', false],
   ['2 applications or outreach messages', 'send', 'career', false],
   ['LeetCode / robotics practice 45 min', 'code', 'career', false],
-  ['Protein target hit', 'protein', 'life_admin', true],
-  ['3 L water', 'water', 'life_admin', true],
-  ['Log expenses', 'wallet', 'life_admin', true],
-  ['Sleep 7+ h', 'sleep', 'fitness_mind', true],
+  ['Protein target hit', 'protein', 'life_admin', false],
+  ['3 L water', 'water', 'life_admin', false],
+  ['Log expenses', 'wallet', 'life_admin', false],
+  ['Sleep 7+ h', 'sleep', 'fitness_mind', false],
 ].map(([name, icon, goal_key, gated_by_offer], sort) => (
   { key: name, name, icon, goal_key, gated_by_offer, sort, schedule: 'daily', target_per_day: 1, active: true }
 ));
