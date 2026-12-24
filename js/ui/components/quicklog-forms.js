@@ -10,6 +10,7 @@ import { addDays, formatDay } from '../../util/dates.js';
 import { formatDistance, formatDuration, formatMoney, formatNumber, formatPace, kmToMi, miToKm, parseDuration } from '../../util/format.js';
 import { emptyState } from './panel.js';
 import { FOLLOW_UP_DAYS, findOrCreateCompany } from '../applications.js';
+import { settleRaceGoal } from '../training-plans.js';
 
 const options = (pairs) => pairs.map(([value, label]) => ({ value, label }));
 const NONE = { value: '', label: 'Not rated' };
@@ -53,11 +54,13 @@ async function buildRun(ctx) {
         kind: session?.kind ?? 'easy', notes: data.notes, plan_session_id: session?.id ?? null,
       });
       if (session) await repo.save('run_plan_sessions', { id: session.id, completed_run_id: run.id });
+      await settleRaceGoal(repo);
       return {
         message: `Run logged: ${formatDistance(km, units)} in ${formatDuration(duration)}.`,
         undo: async () => {
           if (session) await repo.save('run_plan_sessions', { id: session.id, completed_run_id: null });
           await repo.remove('runs', run.id);
+          await settleRaceGoal(repo, { reopen: true });
         },
       };
     },

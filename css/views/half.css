@@ -1,0 +1,59 @@
+/* Half marathon. The notice and plan rows are also used by Everest, which loads this file too. */
+.train-notice-text { flex: 1 1 18rem; min-width: 0; display: grid; gap: var(--s1); }
+.train-notice-text h2 { font-size: var(--fs-md); }
+.train-notice-text p { color: var(--text-2); max-width: 75ch; }
+
+/* The numeral leads the page, so the card itself stays plain. */
+.race-card .stat--lg .stat-value { font-size: clamp(3.25rem, 2.4rem + 3.4vw, 5rem); }
+.race-card .stat--lg .stat-unit { font-size: 0.26em; }
+.race-notes { white-space: pre-line; color: var(--text-2); overflow-wrap: anywhere; }
+
+.plan-week-line { margin-top: var(--s1); }
+.plan-row { align-items: flex-start; padding-block: var(--s3); }
+.plan-row .row-meta { display: grid; gap: 2px; margin-top: 2px; }
+.plan-day { display: inline-block; min-width: 2.3rem; color: var(--text-2); font-weight: 400; }
+.plan-row .row-value { text-align: right; }
+.plan-target { display: grid; }
+.plan-pace { color: var(--text-2); font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 400; }
+.plan-actual { color: var(--text-1); }
+.plan-row--rest { min-height: 0; padding-block: var(--s2); }
+.plan-row--rest .row-title { color: var(--text-2); font-weight: 400; }
+.plan-row-action { flex: none; }
+@media (max-width: 599px) {
+  .plan-row { flex-wrap: wrap; }
+  .plan-row-action { flex: 1 0 100%; }
+}
+.run-notes { display: block; overflow-wrap: anywhere; }
+
+.plan-weekdays { color: var(--text-2); font-size: var(--fs-xs); }
+.plan-weekdays > span { padding-inline: 6px; }
+.plan-weekdays + .plan-calendar { margin-top: var(--s1); }
+.plan-cell { color: var(--text-1); text-align: left; overflow: hidden; cursor: pointer; }
+.plan-cell:hover { background-color: var(--bg-3); }
+.plan-cell[aria-pressed="true"] { background: var(--sealed); }
+.plan-cell--outside { opacity: 0.45; }
+.plan-cell-day { display: flex; justify-content: space-between; align-items: center; color: var(--text-2); }
+.plan-cell[aria-current="date"] .plan-cell-day { color: var(--text-1); font-weight: 600; }
+.plan-cell[data-state="done"] .plan-cell-day { color: var(--cyan); }
+.plan-cell-km { font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 500; }
+.plan-cell--race { outline: 1px solid var(--cyan); outline-offset: -1px; }
+@media (max-width: 599px) {
+  .plan-calendar, .plan-weekdays { gap: 3px; }
+  .plan-cell { padding: 5px 4px; min-height: 58px; }
+  .plan-cell-kind { font-size: 0.6875rem; letter-spacing: -0.01em; }
+  .plan-weekdays > span { padding-inline: 4px; }
+}
+
+.plan-key { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); color: var(--text-2); font-size: var(--fs-sm); }
+.plan-key li { display: flex; align-items: center; gap: var(--s2); }
+.plan-key [data-state]::before { content: ""; width: 14px; height: 3px; background: var(--sealed); }
+.plan-key [data-state="done"]::before { background: var(--cyan); }
+.plan-key [data-state="missed"]::before { background: var(--warn); }
+.plan-detail { padding-top: var(--s4); border-top: 1px solid var(--line); }
+.plan-detail > * + * { margin-top: var(--s2); }
+
+.run-pace { min-height: 1.6rem; color: var(--text-2); font-size: var(--fs-sm); }
+.run-pace-value { color: var(--text-1); font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 500; }
+
+/* The week can be much taller or shorter than the race card, so the chart stands under the card beside it. */
+@media (min-width: 900px) { .half-week { grid-row: span 2; align-self: start; } }

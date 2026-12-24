@@ -171,13 +171,13 @@ export function formModal({ title, fields, values, submitLabel = 'Save', onSubmi
     if (submit.disabled) return;
     if (await submitForm(form, submit, onSubmit)) modal.close();
   });
-  const remove = onDelete && button({
+  const remove = onDelete ? button({
     label: deleteLabel, kind: 'danger',
     onClick: async () => {
       if (!await confirmDialog({ title: `${deleteLabel}?`, message: deleteMessage, confirmLabel: deleteLabel, danger: true })) return;
       if (await submitForm(form, submit, onDelete)) modal.close();
     },
-  });
+  }) : null;
   remove?.classList.add('push-start');
   const modal = openModal({ title, body: form, wide, actions: [remove, submit].filter(Boolean) });
   return { ...modal, form };
