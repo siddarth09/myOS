@@ -1,0 +1,15 @@
+[
+  { "name": "no offers, no settings row", "offers": [], "settings": null, "expected": false },
+  { "name": "no offers, manual unlock off", "offers": [], "settings": { "manual_unlock": false }, "expected": false },
+  { "name": "no offers, manual unlock on", "offers": [], "settings": { "manual_unlock": true }, "expected": true },
+  { "name": "draft offer is not enough", "offers": [{ "confirmed_at": null, "revoked_at": null, "deleted_at": null }], "settings": { "manual_unlock": false }, "expected": false },
+  { "name": "confirmed offer", "offers": [{ "confirmed_at": "2027-01-10T15:00:00Z", "revoked_at": null, "deleted_at": null }], "settings": { "manual_unlock": false }, "expected": true },
+  { "name": "confirmed offer without a settings row", "offers": [{ "confirmed_at": "2027-01-10T15:00:00Z", "revoked_at": null, "deleted_at": null }], "settings": null, "expected": true },
+  { "name": "confirmed offer and manual unlock", "offers": [{ "confirmed_at": "2027-01-10T15:00:00Z", "revoked_at": null, "deleted_at": null }], "settings": { "manual_unlock": true }, "expected": true },
+  { "name": "revoked offer", "offers": [{ "confirmed_at": "2027-01-10T15:00:00Z", "revoked_at": "2027-01-20T15:00:00Z", "deleted_at": null }], "settings": { "manual_unlock": false }, "expected": false },
+  { "name": "revoked offer, manual unlock on", "offers": [{ "confirmed_at": "2027-01-10T15:00:00Z", "revoked_at": "2027-01-20T15:00:00Z", "deleted_at": null }], "settings": { "manual_unlock": true }, "expected": true },
+  { "name": "revoked without ever being confirmed", "offers": [{ "confirmed_at": null, "revoked_at": "2027-01-20T15:00:00Z", "deleted_at": null }], "settings": { "manual_unlock": false }, "expected": false },
+  { "name": "soft-deleted confirmed offer", "offers": [{ "confirmed_at": "2027-01-10T15:00:00Z", "revoked_at": null, "deleted_at": "2027-01-21T15:00:00Z" }], "settings": { "manual_unlock": false }, "expected": false },
+  { "name": "one revoked, one confirmed", "offers": [{ "confirmed_at": "2027-01-10T15:00:00Z", "revoked_at": "2027-01-20T15:00:00Z", "deleted_at": null }, { "confirmed_at": "2027-02-10T15:00:00Z", "revoked_at": null, "deleted_at": null }], "settings": { "manual_unlock": false }, "expected": true },
+  { "name": "one draft, one soft-deleted", "offers": [{ "confirmed_at": null, "revoked_at": null, "deleted_at": null }, { "confirmed_at": "2027-02-10T15:00:00Z", "revoked_at": null, "deleted_at": "2027-02-11T15:00:00Z" }], "settings": { "manual_unlock": false }, "expected": false }
+]
