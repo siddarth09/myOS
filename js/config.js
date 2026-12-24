@@ -8,6 +8,10 @@
 const PROJECT_URL = '';
 const PROJECT_ANON_KEY = '';
 
+// The one account this app is for. The sign-in page always starts with it filled in.
+// It ships in the public site's code; set it to '' to keep it out.
+export const OWNER_EMAIL = 'siddarth.dayasagar@gmail.com';
+
 // The Supabase CLI's published default for every local stack. It opens nothing but localhost.
 const LOCAL_URL = 'http://127.0.0.1:54321';
 const LOCAL_ANON_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';

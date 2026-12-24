@@ -3,6 +3,7 @@ import { h, field, formData, mount } from '../dom.js';
 import { brandMark } from '../components/icon.js';
 import { button, submitForm } from '../components/modal.js';
 import { client, sendMagicLink } from '../../db/remote.js';
+import { OWNER_EMAIL } from '../../config.js';
 
 const EMAIL_KEY = 'athlete-os-email';
 
@@ -21,7 +22,7 @@ export async function render(root, { params = {} } = {}) {
   function askEmail(error) {
     const submit = button({ label: 'Email me a sign-in link', kind: 'primary', type: 'submit' });
     const form = h('form', { class: 'stack' },
-      field({ label: 'Email', name: 'email', type: 'email', required: true, autocomplete: 'email', inputmode: 'email', value: localStorage.getItem(EMAIL_KEY) ?? '' }),
+      field({ label: 'Email', name: 'email', type: 'email', required: true, autocomplete: 'email', inputmode: 'email', value: OWNER_EMAIL || (localStorage.getItem(EMAIL_KEY) ?? '') }),
       submit);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();

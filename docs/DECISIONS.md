@@ -25,3 +25,4 @@ Append-only log. Newest at the bottom.
 - **Seeded habits tick themselves** when the matching log is saved here (`core/auto-habits.js`). They are never unticked automatically, and changes arriving from another device do not tick.
 - **Changing an earlier day rescores that day.** A late application or message rescores the rest of its week as well.
 - **Today counts down to the trek's start**, as the Everest page does, not to the end of the trek window.
+- **`OWNER_EMAIL` in `js/config.js`** fills in the sign-in page on every device, at Sid's request. It stays editable and does not restrict who can sign in; turning off new sign-ups does that.
