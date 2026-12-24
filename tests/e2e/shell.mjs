@@ -165,6 +165,32 @@ try {
     await today(page);
   });
 
+  await check('a password set in Settings signs in on another device, with no email', async (context) => {
+    const page = await open(context, LOCAL);
+    const { email } = await signIn(page);
+    await page.goto(`${LOCAL}#settings`);
+    await page.getByRole('button', { name: 'Set password' }).click();
+    const dialog = page.locator('dialog[open]');
+    await dialog.getByLabel('New password').fill('a long test phrase ');
+    await dialog.getByLabel('Repeat it').fill('something else');
+    await dialog.getByRole('button', { name: 'Set password' }).click();
+    await dialog.getByRole('alert').filter({ hasText: 'different' }).waitFor();
+    await dialog.getByLabel('Repeat it').fill('a long test phrase ');
+    await dialog.getByRole('button', { name: 'Set password' }).click();
+    await dialog.waitFor({ state: 'detached' });
+
+    const other = await browser.newContext();
+    const second = await open(other, LOCAL);
+    await second.getByLabel('Email').fill(email);
+    await second.getByLabel('Password').fill('wrong password');
+    await second.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await second.getByRole('alert').filter({ hasText: 'do not match' }).waitFor();
+    await second.getByLabel('Password').fill('a long test phrase ');
+    await second.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await today(second);
+    await other.close();
+  });
+
   await check('a session ended by the server says so and keeps unsent changes', async (context) => {
     const page = await open(context, LOCAL);
     const account = await signIn(page);

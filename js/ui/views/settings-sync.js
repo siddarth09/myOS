@@ -1,8 +1,8 @@
 /** Account and sync status. */
 import { h, mount } from '../dom.js';
-import { button, confirmDialog, panel, toast } from '../components/index.js';
+import { button, confirmDialog, formModal, panel, toast } from '../components/index.js';
 import { discardFailed, onStatus, retryFailed, syncNow } from '../../db/sync.js';
-import { getSession, signOut } from '../../db/remote.js';
+import { getSession, setPassword, signOut } from '../../db/remote.js';
 import { discardWarning, errorHelp, errorTitle, statusText } from '../sync-status.js';
 import { discardOfferDraft } from './offer-drop.js';
 
@@ -56,6 +56,25 @@ function errorRow(error) {
     }));
 }
 
+const MIN_PASSWORD = 10;
+const passwordField = (label, name) => ({ label, name, type: 'password', required: true, autocomplete: 'new-password', wide: true });
+
+function openPasswordForm() {
+  const { form } = formModal({
+    title: 'Set password',
+    fields: [{ ...passwordField('New password', 'password'), hint: `At least ${MIN_PASSWORD} characters. Use one you use nowhere else.` }, passwordField('Repeat it', 'repeat')],
+    submitLabel: 'Set password',
+    onSubmit: async () => {
+      // Raw values: formData trims, and the sign-in page does not.
+      const [password, repeat] = [form.elements.password.value, form.elements.repeat.value];
+      if (password.length < MIN_PASSWORD) throw new Error(`Use at least ${MIN_PASSWORD} characters.`);
+      if (password !== repeat) throw new Error('The two passwords are different.');
+      await setPassword(password);
+      toast('Password set. Use it to sign in on your other devices.', { kind: 'ok' });
+    },
+  });
+}
+
 /** @returns {Promise<{ el: HTMLElement }>} */
 export async function accountPanel(repo) {
   const session = await getSession();
@@ -65,7 +84,7 @@ export async function accountPanel(repo) {
       title: waiting ? `${changes(waiting)} not sent yet` : 'Sign out?',
       message: waiting
         ? 'They stay on this device and are sent the next time you sign in here. To send them first, cancel and use Sync now.'
-        : 'Everything is saved to your account. You need an email link to sign back in.',
+        : 'Everything is saved to your account. You need your password, or an email link, to sign back in.',
       confirmLabel: 'Sign out', danger: waiting > 0,
     });
     if (!sure) return;
@@ -75,6 +94,6 @@ export async function accountPanel(repo) {
   return {
     el: panel({ title: 'Account' },
       h('p', null, 'Signed in as ', h('strong', { class: 'account-email' }, session?.user?.email ?? 'your account'), '.'),
-      h('div', null, button({ label: 'Sign out', onClick: leave }))),
+      h('div', { class: 'btn-row' }, button({ label: 'Set password', onClick: openPasswordForm }), button({ label: 'Sign out', onClick: leave }))),
   };
 }

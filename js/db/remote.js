@@ -114,6 +114,26 @@ export async function signInLocally() {
   };
 }
 
+const UNREACHABLE = 'Could not reach the server. Check your connection and try again.';
+
+/** Sign in without any email being sent. @param {string} email @param {string} password */
+export async function signInWithPassword(email, password) {
+  const { error } = await client().auth.signInWithPassword({ email: email.trim(), password });
+  if (!error) return;
+  if (error.code === 'invalid_credentials') throw new Error('That email and password do not match.');
+  if (error.status === 429) throw new Error('Too many tries. Wait a few minutes and try again.');
+  throw new Error(error.name === 'AuthRetryableFetchError' ? UNREACHABLE : error.message);
+}
+
+/** Set or replace the password of the signed-in account. @param {string} password */
+export async function setPassword(password) {
+  const { error } = await client().auth.updateUser({ password });
+  if (!error) return;
+  if (error.code === 'same_password') throw new Error('That is already your password.');
+  if (error.code === 'reauthentication_needed') throw new Error('Sign out, sign in again, then set the password.');
+  throw new Error(error.name === 'AuthRetryableFetchError' ? UNREACHABLE : error.message);
+}
+
 /** Email a sign-in link that returns to this page. @param {string} email */
 export async function sendMagicLink(email) {
   const { error } = await client().auth.signInWithOtp({
@@ -121,9 +141,9 @@ export async function sendMagicLink(email) {
     options: { emailRedirectTo: location.origin + location.pathname },
   });
   if (!error) return;
-  if (error.status === 429) throw new Error('Too many sign-in emails. Wait a minute and try again.');
+  if (error.status === 429) throw new Error('No more sign-in emails for now; the limit can last an hour. Sign in with your password instead.');
   if (/signups not allowed/i.test(error.message)) throw new Error('This app is closed to new accounts. Use the email you first signed in with.');
-  if (error.name === 'AuthRetryableFetchError') throw new Error('Could not reach the server. Check your connection and try again.');
+  if (error.name === 'AuthRetryableFetchError') throw new Error(UNREACHABLE);
   throw new Error(error.message);
 }
 

@@ -83,7 +83,8 @@ Every later push to `main` runs the tests and deploys. Open apps then show "New 
 ### 7. Sign in, then close the door
 
 1. Open the site, check the email (filled in from `OWNER_EMAIL` in `js/config.js`), and open the link **in the same browser on the same device**. The first sign-in creates your goals, habits and checklists. Training plans are created when the goals unlock.
-2. In Supabase, go to **Authentication → Sign In / Providers**, turn **Allow new users to sign up** off, and save. Your own account keeps working.
+2. In the app, open **Settings → Set password**. Use it on every other device: no email is sent, so Supabase's hourly email limit does not matter.
+3. In Supabase, go to **Authentication → Sign In / Providers**, turn **Allow new users to sign up** off, and save. Your own account keeps working.
 
 ### 8. Install it
 

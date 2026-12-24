@@ -1,8 +1,8 @@
-/** Sign in with an emailed link, or the code from the same email. */
+/** Sign in with a password. An emailed link, or the code from the same email, is the fallback. */
 import { h, field, formData, mount } from '../dom.js';
 import { brandMark } from '../components/icon.js';
 import { button, submitForm } from '../components/modal.js';
-import { client, sendMagicLink } from '../../db/remote.js';
+import { client, sendMagicLink, signInWithPassword } from '../../db/remote.js';
 import { LOCAL_INBOX_URL, OWNER_EMAIL } from '../../config.js';
 
 const EMAIL_KEY = 'athlete-os-email';
@@ -20,23 +20,32 @@ export async function render(root, { params = {} } = {}) {
   root.append(h('div', { class: 'gatehouse-inner' }, h('span', { class: 'wordmark' }, brandMark(30), 'Athlete OS'), body));
 
   function askEmail(error) {
-    const submit = button({ label: 'Email me a sign-in link', kind: 'primary', type: 'submit' });
+    const submit = button({ label: 'Sign in', kind: 'primary', type: 'submit', busyLabel: 'Signing in…' });
+    const link = button({ label: 'Email me a sign-in link', onClick: () => emailLink() });
     const form = h('form', { class: 'stack' },
       field({ label: 'Email', name: 'email', type: 'email', required: true, autocomplete: 'email', inputmode: 'email', value: OWNER_EMAIL || (localStorage.getItem(EMAIL_KEY) ?? '') }),
+      field({ label: 'Password', name: 'password', type: 'password', required: true, autocomplete: 'current-password' }),
       submit);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (submit.disabled) return;
+      // The raw value: formData trims, and a password may start or end with a space.
+      const signedIn = await submitForm(form, submit, ({ email }) => signInWithPassword(email, form.elements.password.value));
+      if (signedIn) localStorage.setItem(EMAIL_KEY, formData(form).email);
+    });
+    async function emailLink() {
+      if (link.disabled || !form.elements.email.reportValidity()) return;
       const { email } = formData(form);
-      if (await submitForm(form, submit, () => sendMagicLink(email))) {
+      if (await submitForm(form, link, () => sendMagicLink(email))) {
         localStorage.setItem(EMAIL_KEY, email);
         checkEmail(email);
       }
-    });
+    }
     mount(body, h('h1', null, 'Sign in'),
       error && h('p', { class: 'form-error', role: 'alert' }, `${error.replace(/\.?$/, '.')} You can send a new link below.`),
       params.notice && !error && h('p', { class: 'banner banner--warn', role: 'status' }, params.notice),
-      h('p', { class: 'muted' }, 'No password. Open the link on this device, in this browser.'), form);
+      h('p', { class: 'muted' }, 'You stay signed in on this device.'), form,
+      h('div', { class: 'stack stack--sm' }, h('p', { class: 'muted small' }, 'No password yet? Get a link by email, then set a password in Settings.'), link));
   }
 
   function checkEmail(email) {

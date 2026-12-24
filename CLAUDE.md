@@ -45,7 +45,7 @@ GitHub Pages only serves static files, so the database lives in **Supabase** (ma
    ├─ Postgres: all tables, RLS on every table (user_id = auth.uid())
    ├─ RPC functions: confirm_offer(), revoke_offer(), compute_daily_score()
    ├─ Storage: private bucket `offer-letters`
-   ├─ Auth: email magic link, signups disabled after Sid's account exists
+   ├─ Auth: password (emailed link as fallback), signups disabled after Sid's account exists
    └─ Edge Function `extract-offer` (optional AI extraction, Anthropic key as secret)
 ```
 
@@ -341,7 +341,7 @@ Goal progress (`core/progress.js`):
 
 ## 9. Sync engine (`db/sync.js`)
 
-- **Auth first.** No anonymous use. (On `localhost` with the local stack, the app signs in as `OWNER_EMAIL` by itself.) On first open with no session, show the login view (email magic link). After login, pull everything, then seed if `settings` is empty.
+- **Auth first.** No anonymous use. (On `localhost` with the local stack, the app signs in as `OWNER_EMAIL` by itself.) On first open with no session, show the login view (password, or an emailed link). After login, pull everything, then seed if `settings` is empty.
 - **Outbox.** Each local write appends `{table, id, op: 'upsert'|'delete', row, queued_at}`. A flusher pushes in batches (`upsert` with `onConflict: 'id'`), debounced 1.5 s after the last write and immediately on `online`, `visibilitychange → visible`, and app start.
 - **Pull.** Per table, keep `last_pulled_at`. Fetch rows with `updated_at > last_pulled_at` (include soft-deleted). Merge: keep whichever copy has the higher `updated_at`; never overwrite a row that is still in the outbox with an older remote copy.
 - **Realtime (optional, phase 7).** Subscribe to postgres changes for the user's rows so the phone updates when the laptop writes.

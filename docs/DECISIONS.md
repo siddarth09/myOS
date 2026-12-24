@@ -30,3 +30,4 @@ Append-only log. Newest at the bottom.
 - **The trek is in December 2027** (Sid's decision): window Dec 1–31, start Dec 4. This replaces the October default and removes the overlap with the race.
 - **Humanoid's site is thehumanoid.ai.** humanoid.ai is a domain for sale, so CLAUDE.md was corrected.
 - **`127.0.0.1` always uses the local stack; `localhost` uses the hosted project** now that `js/config.js` names one. End-to-end tests run on 127.0.0.1, so they cannot reach real data.
+- **Password sign-in is the main way in**, at Sid's request, because Supabase's built-in email allows only a few messages an hour. The emailed link stays as the first sign-in and the fallback. This replaces magic-link-only from CLAUDE.md §2 and §9.
