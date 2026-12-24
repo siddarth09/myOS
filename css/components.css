@@ -288,8 +288,8 @@ input[type="checkbox"]:disabled { opacity: 0.5; }
 .check-row input:checked ~ .check-row-text { color: var(--text-2); }
 
 /* Heatmap: level is the share done that day, 0 to 4 */
-.heatmap { display: grid; grid-template-rows: repeat(7, 12px); grid-auto-flow: column; grid-auto-columns: 12px; gap: 3px; width: max-content; --heat: 46, 230, 255; }
-.heatmap[data-tone="violet"] { --heat: 163, 128, 255; }
+.heatmap { display: grid; grid-template-rows: repeat(7, 12px); grid-auto-flow: column; grid-auto-columns: 12px; gap: 3px; width: max-content; --heat: 212, 255, 58; }
+.heatmap[data-tone="violet"] { --heat: 255, 120, 60; }
 .heat-cell { border-radius: 3px; background: var(--bg-3); }
 .heat-cell[data-level="1"] { background: rgba(var(--heat), 0.25); }
 .heat-cell[data-level="2"] { background: rgba(var(--heat), 0.45); }

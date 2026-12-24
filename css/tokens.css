@@ -6,9 +6,16 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Space Grotesk";
-  src: url("../assets/fonts/space-grotesk-latin.woff2") format("woff2");
-  font-weight: 400 700;
+  font-family: "Archivo";
+  src: url("../assets/fonts/archivo-latin-wdth.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../assets/fonts/jetbrains-mono-latin-500.woff2") format("woff2");
+  font-weight: 500;
   font-display: swap;
 }
 
@@ -16,55 +23,56 @@
   color-scheme: dark;
 
   /* Surfaces */
-  --bg-0: #05070A;        /* true deep black-blue, page */
-  --bg-1: #0C1016;        /* graphite base panels */
-  --bg-2: #141A22;        /* raised panels, inputs */
-  --bg-3: #1C2530;        /* hover on raised */
-  --glass: rgba(22, 30, 40, 0.55);
-  --glass-solid: #10161E; /* what --glass looks like over the page; the no-blur fallback */
-  --line: rgba(140, 170, 200, 0.14);
-  --line-strong: rgba(140, 170, 200, 0.30);
-  --scrim: rgba(3, 5, 8, 0.72);
+  --bg-0: #000000;        /* page: true black */
+  --bg-1: #0B0B0B;        /* base panels */
+  --bg-2: #141414;        /* raised panels, inputs */
+  --bg-3: #1E1E1E;        /* hover on raised */
+  --glass: #0B0B0B;
+  --glass-solid: #0B0B0B; /* what --glass looks like over the page; the no-blur fallback */
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.20);
+  --scrim: rgba(0, 0, 0, 0.78);
 
   /* Text: all at least 4.5:1 on --bg-0 through --bg-2 */
-  --text-1: #E8EEF5;
-  --text-2: #9AA8B8;
-  --text-3: #8492A3;      /* axis labels, units */
-  --on-light: #0A0E13;    /* text on --text-1 and on bright accents */
+  --text-1: #F4F2EC;
+  --text-2: #A3A19B;
+  --text-3: #85837E;      /* axis labels, units */
+  --on-light: #0A0A0A;    /* text on --text-1 and on bright accents */
 
   /* State. cyan: progress and active. violet: mind and the offer. amber: due. red: errors. */
-  --cyan: #2EE6FF;
-  --violet: #8B5CFF;
-  --violet-text: #B9A0FF; /* violet that passes as text */
-  --violet-fill: #7443F0; /* violet that carries white text */
-  --ok: #3DDC97;
-  --warn: #FFB547;
-  --danger: #FF5C7A;
-  --sealed: #3A4452;
-  --cyan-wash: rgba(46, 230, 255, 0.10);
-  --violet-wash: rgba(139, 92, 255, 0.16);
+  --cyan: #D4FF3A;         /* volt: progress and active */
+  --violet: #FF5B1F;       /* signal orange: mind and the offer */
+  --violet-text: #FF8A57; /* violet that passes as text */
+  --violet-fill: #E2480F; /* violet that carries white text */
+  --ok: #5EE38B;
+  --warn: #FFB020;
+  --danger: #FF4D5E;
+  --sealed: #3A3A38;
+  --cyan-wash: rgba(212, 255, 58, 0.10);
+  --violet-wash: rgba(255, 91, 31, 0.13);
   --warn-wash: rgba(255, 181, 71, 0.12);
   --danger-wash: rgba(255, 92, 122, 0.12);
   --ok-wash: rgba(61, 220, 151, 0.12);
 
   /* Chart marks: stepped down from the accents and checked for color-blind separation */
-  --chart-cyan: #1FA9C4;
-  --chart-violet: #9070EE;
+  --chart-cyan: #C2EB34;
+  --chart-violet: #F0642A;
   --chart-amber: #D98A1F;
   --chart-ok: #3FA86B;
-  --chart-muted: #56657A;
-  --tick-off: #26303C;    /* unlit gauge ticks */
+  --chart-muted: #5A5955;
+  --tick-off: #222220;    /* unlit gauge ticks */
 
   /* Type */
-  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-display: "Archivo", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-body: "Inter", system-ui, sans-serif;
   --fs-xs: 0.75rem;
   --fs-sm: 0.875rem;
   --fs-md: 1rem;
   --fs-lg: 1.1875rem;
   --fs-xl: 1.625rem;
-  --fs-2xl: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem);
-  --fs-metric: clamp(2.5rem, 1.9rem + 2.4vw, 3.75rem);
+  --fs-2xl: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
+  --fs-metric: clamp(3rem, 2rem + 3.6vw, 5rem);
 
   /* Space: 4 px base */
   --s1: 0.25rem;
@@ -75,10 +83,10 @@
   --s6: 2rem;
   --s7: 3rem;
 
-  --radius-panel: 18px;
-  --radius-inner: 12px;
-  --radius-control: 10px;
-  --radius-chip: 7px;
+  --radius-panel: 6px;
+  --radius-inner: 4px;
+  --radius-control: 4px;
+  --radius-chip: 3px;
   --shadow-float: 0 18px 50px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
 
   --tap: 44px;

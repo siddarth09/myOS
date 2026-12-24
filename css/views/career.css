@@ -21,7 +21,7 @@
 .company-open:hover .app-company { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 
 /* Conversations and cold applications: text, then two actions; the actions drop below the text when tight */
-.career-live { border-color: rgba(46, 230, 255, 0.3); }
+.career-live { border-color: rgba(212, 255, 58, 0.3); }
 .person-row { flex-wrap: wrap; gap: var(--s2) var(--s4); padding-block: var(--s3); }
 .person-row .app-open { flex: 1 1 14rem; }
 .person-note { color: var(--text-1); }
@@ -38,7 +38,7 @@
 .funnel-summary { max-width: 68ch; }
 .funnel { display: grid; gap: var(--s3); margin: 0; padding: 0; list-style: none; }
 .funnel-row { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr) 2.25rem 6.75rem; align-items: center; gap: var(--s3); min-height: 24px; }
-.funnel-track { display: block; height: 16px; border-left: 1px solid rgba(140, 170, 200, 0.32); }
+.funnel-track { display: block; height: 16px; border-left: 1px solid rgba(255, 255, 255, 0.32); }
 .funnel-bar { display: block; height: 100%; min-width: 3px; border-radius: 0 4px 4px 0; background: var(--chart-cyan); }
 .funnel-count { font-family: var(--font-display); font-weight: 500; text-align: right; }
 .reply-table { width: 100%; }

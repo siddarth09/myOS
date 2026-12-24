@@ -67,8 +67,8 @@ button.cluster-center:hover { background: var(--bg-1); }
   align-content: center;
   padding: var(--s4);
   border-radius: var(--radius-panel);
-  background: repeating-linear-gradient(135deg, rgba(140, 170, 200, 0.045) 0 1px, transparent 1px 7px), var(--bg-1);
-  box-shadow: inset 0 0 0 1px rgba(140, 170, 200, 0.08);
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 8px), var(--bg-1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   text-decoration: none;
 }
 .sealed-card .lock-glyph { color: var(--sealed); overflow: visible; }
@@ -101,10 +101,10 @@ a.sealed-card:hover { background-color: var(--bg-2); }
   .is-unlocking .lock-right { animation: lock-right 220ms ease-in forwards; }
   .is-revealed { animation: seal-reveal 300ms var(--ease); }
   .goal-cluster .ring--animate { --dur-ring: 300ms; }
-  @keyframes seal-brighten { to { background-color: rgba(139, 92, 255, 0.35); } }
+  @keyframes seal-brighten { to { background-color: rgba(255, 91, 31, 0.35); } }
   @keyframes lock-left { to { transform: translate(-7px, 3px) rotate(-16deg); opacity: 0; } }
   @keyframes lock-right { to { transform: translate(7px, 3px) rotate(16deg); opacity: 0; } }
-  @keyframes seal-reveal { from { background-color: rgba(139, 92, 255, 0.35); } }
+  @keyframes seal-reveal { from { background-color: rgba(255, 91, 31, 0.35); } }
 }
 .lock-left, .lock-right { transform-origin: 16px 27px; }
 
@@ -125,12 +125,12 @@ a.sealed-card:hover { background-color: var(--bg-2); }
 .chart { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
 .chart-stage { position: relative; min-width: 0; }
 .chart-plot { overflow: hidden; border-radius: 4px; touch-action: pan-y; }
-.chart-grid { stroke: rgba(140, 170, 200, 0.10); }
-.chart-base { stroke: rgba(140, 170, 200, 0.32); }
+.chart-grid { stroke: rgba(255, 255, 255, 0.10); }
+.chart-base { stroke: rgba(255, 255, 255, 0.32); }
 .chart-axis { fill: var(--text-3); font-family: var(--font-body); font-size: 12px; font-variant-numeric: tabular-nums; }
 .chart-target-label { fill: var(--text-1); paint-order: stroke; stroke: var(--bg-1); stroke-width: 4px; stroke-linejoin: round; }
 .chart-target { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
-.chart-cursor { fill: rgba(140, 170, 200, 0.12); }
+.chart-cursor { fill: rgba(255, 255, 255, 0.12); }
 .chart-legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); color: var(--text-2); font-size: var(--fs-sm); }
 .chart-legend li { display: flex; align-items: center; gap: var(--s2); }
 .key-box { width: 10px; height: 10px; border-radius: 3px; }

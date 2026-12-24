@@ -1,0 +1,179 @@
+/*
+ * Editorial athletic theme. Loaded last, so it sets the look over the structure in the other files.
+ * One idea everywhere: black page, warm white type, hairlines instead of boxes, one volt accent,
+ * condensed numerals that carry the screen, and small mono labels that act like a race bib.
+ */
+
+/* Type */
+body { font-feature-settings: "ss01", "cv11"; letter-spacing: -0.005em; }
+h1, h2, h3, h4 { font-family: var(--font-display); }
+h1 {
+  font-weight: 800;
+  font-stretch: 72%;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+h2 { font-weight: 650; font-stretch: 88%; letter-spacing: -0.005em; }
+
+/* Panel titles become labels: small, mono, spaced. The content carries the weight. */
+.panel-head h2,
+.dash-readouts h2,
+.chart-legend,
+.stat-label,
+.meter-head > :first-child,
+.field-label,
+.table th,
+.board-col-head,
+.readout-title,
+.ring-sub,
+.cluster-score-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.readout-title { line-height: 1.5; }
+
+/* Numbers: condensed, heavy, tight */
+.stat-value, .readout-value, .ring-value, .cluster-score, .score-total-value,
+.row-value, .streak-count strong, .count-dial, .session-amount {
+  font-family: var(--font-display);
+  font-weight: 750;
+  font-stretch: 68%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.stat-unit, .ring-unit { font-family: var(--font-mono); font-size: 0.32em; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* Surfaces: flat, hairline, square-ish. No glass, no glow. */
+.panel { background: var(--bg-1); border-color: var(--line); backdrop-filter: none; }
+@supports (backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) { .panel { background: var(--bg-1); backdrop-filter: none; } }
+}
+.panel--flat { background: none; border-color: var(--line-strong); }
+.panel--raised, .tile, .banner, .board-col { background: var(--bg-2); }
+
+/* Controls */
+.btn { font-weight: 600; letter-spacing: 0; }
+.btn--primary { background: var(--cyan); color: var(--on-light); }
+@media (hover: hover) { .btn--primary:hover:not(:disabled) { background: #E6FF7A; } }
+.btn--ghost { border-color: var(--line-strong); }
+.badge {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-radius: 2px;
+}
+.chip[aria-pressed="true"] { border-color: var(--cyan); background: var(--cyan-wash); color: var(--text-1); }
+input[type="checkbox"] { border-radius: 2px; border-color: var(--text-3); background: transparent; }
+:focus-visible { outline-color: var(--cyan); }
+::selection { background: rgba(212, 255, 58, 0.35); color: var(--text-1); }
+
+/* Meters: a thin line, not a pill */
+.meter-track { height: 4px; border-radius: 0; background: var(--tick-off); }
+.meter-head > :last-child { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.04em; }
+
+/* Frame */
+.app-header { background: rgba(0, 0, 0, 0.82); border-bottom-color: var(--line); }
+@supports (backdrop-filter: blur(1px)) { .app-header { backdrop-filter: saturate(140%) blur(16px); } }
+.wordmark { font-weight: 800; font-stretch: 75%; font-size: 1.3rem; letter-spacing: 0.01em; text-transform: uppercase; }
+.wordmark svg { color: var(--cyan); }
+
+@media (min-width: 900px) {
+  .sidebar { background: var(--bg-0); border-right-color: var(--line); padding-top: var(--s3); }
+  .sidebar .nav-link { font-size: 0.875rem; color: var(--text-3); border-radius: 3px; }
+  .sidebar .nav-link:hover { background: none; color: var(--text-1); }
+  .sidebar .nav-link[aria-current="page"] { background: var(--bg-2); color: var(--text-1); }
+  .sidebar .nav-link[aria-current="page"]::before { left: -12px; width: 3px; height: 100%; background: var(--cyan); }
+  .sidebar-group + .sidebar-group { border-top-color: var(--line); }
+}
+.nav-link[aria-current="page"] svg { color: var(--cyan); }
+.tabbar { background: rgba(0, 0, 0, 0.92); border-top-color: var(--line); }
+@supports (backdrop-filter: blur(1px)) { .tabbar { backdrop-filter: blur(16px); } }
+.tabbar .nav-link { font-family: var(--font-mono); font-size: 0.625rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.tabbar .nav-link[aria-current="page"]::before { width: 100%; height: 2px; }
+.fab { background: var(--cyan); color: var(--on-light); box-shadow: 0 10px 30px rgba(212, 255, 58, 0.18), 0 2px 8px rgba(0, 0, 0, 0.6); }
+
+/* Sealed goals: quiet, on a fine diagonal, with a mono line */
+.sealed-card { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 9px), var(--bg-0); box-shadow: inset 0 0 0 1px var(--line); border-radius: var(--radius-panel); }
+.sealed-title { color: var(--text-2); font-weight: 600; }
+.sealed-line { font-family: var(--font-mono); font-size: 0.625rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--violet-text); }
+.sealed-card .lock-glyph { color: #4A4945; }
+
+/* Charts and streak ticks */
+.chart-grid { stroke: rgba(255, 255, 255, 0.06); }
+.chart-axis { font-family: var(--font-mono); font-size: 11px; }
+.streak-ticks > span { width: 6px; border-radius: 0; background: #2C2C2A; }
+.streak-ticks > [data-state="off"] { background: #1C1C1A; height: 18px; }
+.streak-ticks > [data-state="done"] { background: var(--cyan); }
+.heat-cell { border-radius: 1px; background: #161615; }
+
+/* ── Today ─────────────────────────────────────────────── */
+.dash-head { padding-bottom: var(--s4); border-bottom: 1px solid var(--line-strong); }
+.dash-head::before {
+  content: "Today";
+  display: block;
+  margin-bottom: var(--s3);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+.dash-head h1 { font-size: clamp(2.75rem, 1.5rem + 5vw, 6rem); }
+.dash-head p { margin-top: var(--s3); font-size: var(--fs-md); color: var(--text-2); }
+
+/* The score: a big condensed figure, the dial quieter around it */
+.cluster-score { font-size: 30cqw; font-weight: 800; font-stretch: 62%; line-height: 0.85; letter-spacing: -0.03em; }
+.cluster-center { inset: 30%; }
+.cluster-label { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; fill: var(--text-3); }
+.is-sealed .cluster-label { fill: #55534E; }
+.dash-gain { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.04em; color: var(--text-3); }
+.dash-gain .text-button { color: var(--cyan); text-decoration-color: rgba(212, 255, 58, 0.4); }
+
+/* Readouts: a scoreboard grid with shared hairlines instead of separate boxes */
+.cluster-readouts { gap: 0; border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line); }
+.cluster-readouts > * { border-radius: 0 !important; border: 0 !important; border-right: 1px solid var(--line) !important; border-bottom: 1px solid var(--line) !important; box-shadow: none !important; background: none; }
+.readout { min-height: 120px; padding: var(--s4); }
+.readout:hover { background: var(--bg-1); }
+.readout-key { width: 6px; height: 6px; border-radius: 0; margin-right: 8px; vertical-align: 1px; }
+.readout-value { font-size: clamp(2.5rem, 1.6rem + 2.2vw, 3.5rem); line-height: 0.9; }
+.readout-note { font-family: var(--font-mono); font-size: 0.625rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+.cluster-readouts .sealed-card--compact { min-height: 120px; padding: var(--s4); background: none; }
+.cluster-readouts .sealed-card--compact .lock-glyph { width: 18px; height: 18px; }
+
+/* Next step: the one thing to do, set like a headline */
+.next-step { border-color: var(--line-strong); background: linear-gradient(180deg, rgba(212, 255, 58, 0.045), transparent 55%), var(--bg-1); }
+.next-step h2 { font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.125rem); font-weight: 750; font-stretch: 80%; line-height: 1; letter-spacing: -0.01em; }
+.next-step-head p { color: var(--warn); font-size: var(--fs-sm); }
+
+/* Habit rows */
+.today-habits .row, .today-habits .check-row { min-height: 52px; }
+.count-dial { border-radius: 2px; }
+.is-done .count-dial { border-color: var(--cyan); background: var(--cyan); color: var(--on-light); }
+
+/* Streaks: labels left, ticks right, a big count */
+.streak { padding: var(--s3) 0; border-top-color: var(--line); }
+.streak-count strong { font-size: 1.75rem; line-height: 1; }
+.streak-count { font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+
+@media (max-width: 599px) {
+  .dash-head h1 { font-size: clamp(2.5rem, 11vw, 3.5rem); }
+  .readout, .cluster-readouts .sealed-card--compact { min-height: 104px; padding: var(--s3); }
+}
+
+/* Gatehouse: sign-in and first sync */
+.gatehouse h1 { font-size: clamp(2.25rem, 1.5rem + 3vw, 3.5rem); }
+
+/* Sealed rings: one hairline each, so the live gauge is the only thing that reads */
+.cluster-track.is-sealed path { stroke: #262624; stroke-width: 1; stroke-dasharray: none; }
+.dash-gain { max-width: 46ch; }
+.readout-title { font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-1); }
+.sealed-line { letter-spacing: 0.06em; }
+.cluster-readouts .sealed-title { color: var(--text-2); font-size: var(--fs-sm); }
+h3 { letter-spacing: 0; font-weight: 650; }

@@ -4,7 +4,7 @@
 .map-step .btn { font-size: var(--fs-xl); line-height: 1; }
 .map-when { min-width: 8.5rem; text-align: center; font-weight: 500; }
 .map-body { display: grid; grid-template-columns: minmax(0, 1fr); }
-.map-stage { align-self: start; padding-bottom: var(--s4); background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(46, 230, 255, 0.09), transparent 72%); }
+.map-stage { align-self: start; padding-bottom: var(--s4); background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(212, 255, 58, 0.09), transparent 72%); }
 .map-stage--none { display: grid; place-items: center; min-height: 6rem; padding: var(--s5); }
 .holo { height: min(82vh, 760px); min-height: 420px; }
 .holo-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }

@@ -51,3 +51,8 @@ Append-only log. Newest at the bottom.
 - `js/core/food.js` holds about 250 foods (USDA-typical values, averages for mixed dishes) and reads amounts from plain words. Free, private and offline; no food API and no AI key.
 - Order: a number Sid typed, then the numbers of the same meal logged before or saved as a quick meal, then the estimate. Words it does not know are named and left out of the total, never guessed.
 - The list itself passes the diet guard, by test.
+
+## 2026-12-24: editorial athletic look
+- New look on the same structure: true black page, warm white type, hairlines instead of glass panels, small radii, one volt accent (`--cyan` now holds volt #D4FF3A) and signal orange for the offer (`--violet` now holds #FF5B1F). Token names kept so every view picks it up.
+- Type: Archivo variable (condensed, heavy) for headings and numbers, JetBrains Mono for small uppercase labels, Inter stays for body. All self-hosted under the existing CSP. Space Grotesk removed.
+- `css/theme.css` loads last and holds the look; the other files keep layout. Sealed dial rings are a single hairline so the live gauge reads first. Service worker cache bumped to v2.

@@ -3,8 +3,8 @@
 .heat-months { display: grid; grid-auto-flow: column; grid-auto-columns: 12px; gap: 3px; min-height: 16px; color: var(--text-3); font-size: var(--fs-xs); line-height: 16px; }
 .heat-months > span { grid-row: 1; white-space: nowrap; }
 .heat-key { display: flex; align-items: center; gap: var(--s2); color: var(--text-3); font-size: var(--fs-xs); }
-.heat-key-cells { display: flex; gap: 3px; --heat: 46, 230, 255; }
-.heat-key-cells[data-tone="violet"] { --heat: 163, 128, 255; }
+.heat-key-cells { display: flex; gap: 3px; --heat: 212, 255, 58; }
+.heat-key-cells[data-tone="violet"] { --heat: 255, 120, 60; }
 .heat-key-cells > .heat-cell { width: 12px; height: 12px; }
 
 .scale { display: grid; gap: 6px; }

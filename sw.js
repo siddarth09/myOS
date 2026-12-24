@@ -3,14 +3,15 @@
  * Data is never cached here. IndexedDB holds it, and requests to Supabase pass straight through.
  */
 // The deploy workflow replaces this with the commit hash. Bump it by hand if you host another way.
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 
 // tests/core/sw-precache.test.js keeps this list equal to the files on disk.
 // Rewrite it with: UPDATE_PRECACHE=1 node --test tests/core/sw-precache.test.js
 const PRECACHE = [
   'assets/body.bin',
   'assets/fonts/inter-latin.woff2',
-  'assets/fonts/space-grotesk-latin.woff2',
+  'assets/fonts/archivo-latin-wdth.woff2',
+  'assets/fonts/jetbrains-mono-latin-500.woff2',
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png',
   'assets/icons/icon-maskable-512.png',
@@ -26,6 +27,7 @@ const PRECACHE = [
   'css/views/career.css',
   'css/views/dashboard.css',
   'css/views/diet.css',
+  'css/theme.css',
   'css/views/ebc.css',
   'css/views/fitness.css',
   'css/views/habits.css',
