@@ -48,7 +48,8 @@ export function statusPatch(application, status, onIso) {
 
 /** Move an application and log the change. @returns {Promise<() => Promise<void>>} undo */
 export async function changeStatus(repo, application, status) {
-  const { id, status: from, last_contact_on, next_follow_up_on } = application;
+  // A row not synced yet has no value for columns it never set.
+  const { id, status: from, last_contact_on = null, next_follow_up_on = null } = application;
   if (from === status) return async () => {};
   const on = repo.today();
   await repo.save('applications', { id, ...statusPatch(application, status, on) });

@@ -1,0 +1,17 @@
+/* Settings: two columns of panels on a laptop */
+.settings-grid, .settings-col { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 1fr); align-items: start; align-content: start; }
+.sync-line { font-family: var(--font-display); font-weight: 500; font-size: var(--fs-xl); letter-spacing: -0.02em; line-height: 1.2; }
+.account-email { font-weight: 500; overflow-wrap: anywhere; }
+.settings .field--check { align-items: flex-start; padding-block: var(--s2); }
+.gate-log { padding-top: var(--s2); }
+.gate-log li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s4); padding: var(--s2) 0; border-top: 1px solid var(--line); }
+.settings summary { display: flex; align-items: center; min-height: var(--tap); cursor: pointer; color: var(--text-2); }
+.settings summary::before { content: ""; width: 7px; height: 7px; margin: 0 var(--s3) 0 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+.settings details[open] > summary::before { transform: rotate(45deg); }
+.import-counts { max-height: 40vh; overflow-y: auto; }
+.settings-grid .row { flex-wrap: wrap; }
+.settings-grid .row-main { flex: 1 1 13rem; }
+@media (min-width: 900px) {
+  .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); }
+  .settings-col { gap: var(--s5); }
+}

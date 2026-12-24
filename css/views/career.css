@@ -1,0 +1,21 @@
+/* Career: pipeline cards, phone list, companies */
+.career-board { grid-auto-columns: minmax(164px, 1fr); }
+.career-board .board-card { gap: var(--s2); cursor: grab; }
+.career-board .board-col.is-over { background: var(--cyan-wash); outline: 1px dashed var(--cyan); outline-offset: -1px; }
+.career-board .badge { white-space: normal; justify-self: start; }
+.board-empty { padding: var(--s2); }
+.app-open { display: grid; gap: 2px; align-content: center; min-width: 0; min-height: var(--tap); overflow-wrap: anywhere; }
+.app-open:hover .app-company { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.app-open > .badge { justify-self: start; white-space: normal; }
+.app-company { font-weight: 500; }
+.status-select { padding-block: 0; background-color: var(--bg-1); font-size: var(--fs-sm); }
+.app-row .app-open { flex: 1; padding-block: var(--s1); }
+.app-row .status-select { width: 8.25rem; flex: none; }
+.filter-row { display: flex; gap: var(--s2); padding-block: 3px; margin-inline: -3px; padding-inline: 3px; }
+.filter-row .chip { flex: none; }
+.career-due { border-color: rgba(255, 181, 71, 0.35); }
+
+.company-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); column-gap: var(--s5); }
+.company { display: flex; align-items: center; border-bottom: 1px solid var(--line); min-height: 60px; }
+.company-open { display: grid; gap: 2px; flex: 1; min-width: 0; min-height: var(--tap); padding-block: var(--s2); }
+.company-open:hover .app-company { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
