@@ -31,3 +31,5 @@ Append-only log. Newest at the bottom.
 - **Humanoid's site is thehumanoid.ai.** humanoid.ai is a domain for sale, so CLAUDE.md was corrected.
 - **`127.0.0.1` always uses the local stack; `localhost` uses the hosted project** now that `js/config.js` names one. End-to-end tests run on 127.0.0.1, so they cannot reach real data.
 - **Password sign-in is the main way in**, at Sid's request, because Supabase's built-in email allows only a few messages an hour. The emailed link stays as the first sign-in and the fallback. This replaces magic-link-only from CLAUDE.md §2 and §9.
+- **Only the bike, the half marathon and Everest wait for the offer** (Sid's decision, 2026-12-24). Money, diet, habits, fitness and mind are daily life and are open from day one.
+- **`settings.monthly_cap`** limits all spending in a month; category budgets sit under it.

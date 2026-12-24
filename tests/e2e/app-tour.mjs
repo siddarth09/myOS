@@ -190,8 +190,8 @@ try {
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route} scrolls sideways`);
         assert.equal(await page.locator('.view h1').count(), 1, `${route} has one h1`);
         const sealed = await page.locator('.view .sealed-view').count();
-        if (['half', 'ebc', 'fitness', 'mind', 'bike', 'money', 'diet'].includes(route)) assert.equal(sealed > 0, !unlocked, `${route} sealed`);
-        if (['career', 'habits', 'review'].includes(route)) assert.equal(sealed, 0, `${route} never sealed`);
+        if (['half', 'ebc', 'bike'].includes(route)) assert.equal(sealed > 0, !unlocked, `${route} sealed`);
+        if (['career', 'habits', 'review', 'fitness', 'mind', 'money', 'diet'].includes(route)) assert.equal(sealed, 0, `${route} never sealed`);
         small.push(...(await smallTargets(page)).map((t) => `${route}: ${t.name} (${t.cls}) ${t.w}x${t.h}`));
       }
       assert.deepEqual([...new Set(small)], [], 'controls under 44 px');
@@ -488,7 +488,7 @@ try {
     await page.press('Offer was rescinded');
     await page.fillIn({ confirm: 'figure' });
     await page.confirm('Revoke offer');
-    await page.getByText('5 goals are sealed until you confirm an offer.').waitFor();
+    await page.getByText('3 goals are sealed until you confirm an offer.').waitFor();
     await page.go('mind');
     await page.locator('.sealed-view').first().waitFor();
     assert.equal((await page.repo('list', 'meditation_sessions')).length, 1, 'logs are kept');

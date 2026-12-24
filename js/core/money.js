@@ -30,6 +30,23 @@ export function monthSummary(transactions, categories, monthIso) {
   return { income, expense, net: cents(income - expense), byCategory };
 }
 
+/**
+ * Where a month stands against the overall cap. Null when there is no cap.
+ * @param {{ cap: number|null, expense: number, byCategory: { spent: number, budget: number|null }[] }} o
+ * @returns {{ cap: number, left: number, pct: number, budgeted: number, spare: number, onTrackFor: number } | null}
+ *   spare: cap minus all budgets. onTrackFor: month total if every budget is used up from here, overspending kept.
+ */
+export function capStatus({ cap, expense, byCategory }) {
+  if (!(Number(cap) > 0)) return null;
+  const budgets = byCategory.filter((c) => c.budget > 0);
+  const budgeted = cents(budgets.reduce((total, c) => total + c.budget, 0));
+  const unspent = budgets.reduce((total, c) => total + Math.max(0, c.budget - c.spent), 0);
+  return {
+    cap: Number(cap), left: cents(cap - expense), pct: Math.round((expense / cap) * 100), budgeted,
+    spare: cents(cap - budgeted), onTrackFor: cents(expense + unspent),
+  };
+}
+
 /** When a savings goal completes at a steady monthly contribution; nulls when it never does or has no target. */
 export function projectSavings({ target, saved, monthly, fromIso }) {
   if (!(Number(target) > 0)) return { completeOn: null, months: null };

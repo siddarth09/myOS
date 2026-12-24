@@ -46,11 +46,12 @@ test('buildSeed: stable unique ids, correct gating, nothing off-diet', () => {
   for (const goal of seed.goals) {
     assert.equal(goal.id, naturalId(A, 'goals', goal));
     assert.equal(goal.gated_by_offer, GATE_DEFAULTS[goal.key]);
-    assert.equal(goal.status, goal.key === 'career' ? 'active' : 'sealed');
+    assert.equal(goal.status, GATE_DEFAULTS[goal.key] ? 'sealed' : 'active');
   }
+  assert.deepEqual(seed.goals.filter((g) => g.gated_by_offer).map((g) => g.key), ['bike', 'half_marathon', 'ebc']);
   assert.equal(seed.races[0].race_date, '2027-11-07');
   assert.equal(seed.habits.length, 8);
-  assert.equal(seed.habits.filter((h) => !h.gated_by_offer).length, 2);
+  assert.equal(seed.habits.filter((h) => h.gated_by_offer).length, 0);
   assert.equal(seed.quick_meals.length, 12);
   for (const meal of seed.quick_meals) assert.deepEqual(checkFood(meal), { ok: true, matches: [] }, meal.name);
   assert.deepEqual(seed.companies.filter((c) => c.tier === 1).map((c) => c.name), ['Humanoid']);

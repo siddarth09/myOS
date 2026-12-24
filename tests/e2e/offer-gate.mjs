@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const { chromium } = createRequire(import.meta.url)(join(process.env.PLAYWRIGHT_PATH ?? join(ROOT, 'node_modules'), 'playwright'));
 const PASSWORD = randomUUID();
-const GATED = ['bike', 'ebc', 'fitness_mind', 'half_marathon', 'life_admin'];
+const GATED = ['bike', 'ebc', 'half_marathon'];
 
 const cli = execFileSync(process.env.SUPABASE_BIN ?? 'supabase', ['status', '-o', 'json'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 const { API_URL, SECRET_KEY } = JSON.parse(cli.slice(cli.indexOf('{'), cli.lastIndexOf('}') + 1));
@@ -196,7 +196,7 @@ try {
     await page.locator('.is-unlocking').first().waitFor();
     await page.screenshot(process.env.SHOTS ? { path: join(process.env.SHOTS, 'offer-3-unlocking.png') } : {});
     await page.getByRole('heading', { name: 'Next steps' }).waitFor();
-    assert.equal(await page.locator('.offer-stage a.offer-goal').count(), 5);
+    assert.equal(await page.locator('.offer-stage a.offer-goal').count(), 3);
     await page.waitForTimeout(1000);
     await shot(page, 'offer-4-done');
     await synced(page);
@@ -328,9 +328,9 @@ try {
     await page.locator('input[name=company]').fill('Agility Robotics');
     await page.locator('input[name=role]').fill('Robotics Engineer');
     await confirm(page);
-    await page.locator('.toast', { hasText: 'Offer confirmed. 5 goals unlocked.' }).waitFor();
+    await page.locator('.toast', { hasText: 'Offer confirmed. 3 goals unlocked.' }).waitFor();
     assert.equal(await page.locator('.toast').count(), 1);
-    assert.equal(await page.locator('.offer-stage a.offer-goal').count(), 5);
+    assert.equal(await page.locator('.offer-stage a.offer-goal').count(), 3);
   });
 
   await check('a failed confirm keeps the seal and the typed input; a reload keeps the draft', async (start) => {

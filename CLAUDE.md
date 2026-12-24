@@ -8,7 +8,7 @@ This file is the source of truth for building and maintaining **Athlete OS**, Si
 
 A personal, single-user "life OS" that runs as an installable PWA on a laptop and an Android phone. It tracks six 2027 goals plus the daily systems (training, meditation, money, diet, habits) that feed them.
 
-The defining feature is the **Offer Gate**: every goal except Career stays sealed until Siddarth drops his offer letter into the app. Dropping the letter extracts the offer details, he confirms them, and the rest of the OS comes online: training plans generate backwards from race and trek dates, the bike purchase step opens, and savings goals start funding from the first paycheck.
+The defining feature is the **Offer Gate**: the bike, the half marathon and Everest stay sealed until Siddarth drops his offer letter into the app. Dropping the letter extracts the offer details, he confirms them, and the rest of the OS comes online: training plans generate backwards from race and trek dates, the bike purchase step opens, and savings goals start funding from the first paycheck.
 
 ### The user
 - Siddarth (Sid), robotics engineer in Boston (Longwood area, no car). Just finished an MS in Robotics; job hunting for humanoid robotics roles.
@@ -22,8 +22,8 @@ The defining feature is the **Offer Gate**: every goal except Career stays seale
 | `bike` | Research and buy first bike with first salary | Yes |
 | `half_marathon` | Finish the BAA Half Marathon, November 2027 (date editable) | Yes |
 | `ebc` | Complete Everest Base Camp trek by end of 2027 (default window December 2027, after the half marathon) | Yes |
-| `fitness_mind` | Get stronger physically and mentally, deepen meditation | Yes |
-| `life_admin` | Manage expenses, diet, and daily habits | Yes |
+| `fitness_mind` | Get stronger physically and mentally, deepen meditation | No — open from day one |
+| `life_admin` | Manage expenses, diet, and daily habits | No — open from day one |
 
 The gate list is data, not code: it lives in the `goals.gated_by_offer` column and is seeded from `GATE_DEFAULTS` in `js/config.js`. Changing which goals are gated must never require touching module code.
 
@@ -245,7 +245,7 @@ Reachable from the Career module ("I got the offer" button), from any sealed car
    - set `savings_goals.start_funding_on` for `bike` and `ebc` to the first payday after `start_date` (assume semi-monthly 15th/last day, editable later);
    - insert a `gate_events` row.
 6. **Generate plans (client, then sync).** After the RPC succeeds, run `core/plan-half.js` and `core/plan-ebc.js` and insert their sessions. Generation is idempotent: if sessions already exist for that race/trek, ask before regenerating and never delete logged runs.
-7. **Unlock animation.** Sealed cards break their seal one by one (lock glyph splits, panel brightens, ring draws from 0 to its value). ~1.2 s total. With `prefers-reduced-motion`, swap to an instant state change plus a single toast: "Offer confirmed. 5 goals unlocked."
+7. **Unlock animation.** Sealed cards break their seal one by one (lock glyph splits, panel brightens, ring draws from 0 to its value). ~1.2 s total. With `prefers-reduced-motion`, swap to an instant state change plus a single toast: "Offer confirmed. 3 goals unlocked."
 8. **Bike purchase step** becomes available in the Bike module.
 
 ### 5.4 Revoke
@@ -302,14 +302,14 @@ Every module view has: a header with the goal's progress ring, a primary action,
 
 ### Seed data (first sign-in)
 Create `settings`, the six `goals` with `GATE_DEFAULTS`, the race and trek with default dates, savings goals (Bike, EBC — targets editable, defaults blank with a prompt), categories, quick meals, checklist items, target companies, and these habits:
-- Morning meditation (`fitness_mind`, gated)
-- Evening cleaning (`fitness_mind`, gated)
+- Morning meditation (`fitness_mind`, not gated)
+- Evening cleaning (`fitness_mind`, not gated)
 - 2 applications or outreach messages (`career`, not gated)
 - LeetCode / robotics practice 45 min (`career`, not gated)
-- Protein target hit (`life_admin`, gated)
-- 3 L water (`life_admin`, gated)
-- Log expenses (`life_admin`, gated)
-- Sleep 7+ h (`fitness_mind`, gated)
+- Protein target hit (`life_admin`, not gated)
+- 3 L water (`life_admin`, not gated)
+- Log expenses (`life_admin`, not gated)
+- Sleep 7+ h (`fitness_mind`, not gated)
 
 ---
 

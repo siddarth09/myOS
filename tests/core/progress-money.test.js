@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as p from '../../js/core/progress.js';
-import { monthSummary, projectSavings, parseCsv } from '../../js/core/money.js';
+import { capStatus, monthSummary, projectSavings, parseCsv } from '../../js/core/money.js';
 import { rangeDays } from '../../js/util/dates.js';
 
 test('career progress', () => {
@@ -96,4 +96,11 @@ test('CSV: no header, unusable header, empty file', () => {
   assert.equal(parseCsv('5/3/2027,-4.25,Eating out,Dosa').rows[0].amount, 4.25);
   assert.equal(parseCsv('foo,bar\n1,2').errors[0].line, 1);
   assert.deepEqual(parseCsv(''), { rows: [], errors: [] });
+});
+
+test('capStatus: what is left, and whether the budgets still fit', () => {
+  const byCategory = [{ spent: 467, budget: 467 }, { spent: 90, budget: 70 }, { spent: 0, budget: 28 }, { spent: 5, budget: null }];
+  assert.deepEqual(capStatus({ cap: 600, expense: 562, byCategory }), { cap: 600, left: 38, pct: 94, budgeted: 565, spare: 35, onTrackFor: 590 });
+  assert.equal(capStatus({ cap: 600, expense: 640, byCategory }).left, -40);
+  for (const cap of [null, 0, undefined]) assert.equal(capStatus({ cap, expense: 1, byCategory }), null);
 });

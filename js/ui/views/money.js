@@ -2,13 +2,13 @@
 import { h, mount } from '../dom.js';
 import { barChart, button, emptyState, icon, moduleHeader, panel, progressBar, renderSealed, segmented, stat } from '../components/index.js';
 import { isUnlocked } from '../../core/gate.js';
-import { monthSummary } from '../../core/money.js';
+import { capStatus, monthSummary } from '../../core/money.js';
 import { addMonths, endOfMonth, formatDay, isValidIso, startOfMonth } from '../../util/dates.js';
 import { formatMoney, plural } from '../../util/format.js';
 import { goalProgress } from '../goal-progress.js';
 import { openSavingsGoalForm, savingsPanelById } from '../savings.js';
 import { dayName } from './habits-kit.js';
-import { openCategories, openCategory, openTransaction } from './money-forms.js';
+import { openCap, openCategories, openCategory, openTransaction } from './money-forms.js';
 import { openImport } from './money-import.js';
 import { live } from '../live.js';
 
@@ -43,11 +43,11 @@ export async function render(root, { params, repo, navigate }) {
   return view.stop;
 
   async function load() {
-    const [rows, categories, goals, contributions, progress] = await Promise.all([
+    const [rows, categories, goals, contributions, progress, settings] = await Promise.all([
       repo.list('transactions', { from: addMonths(ui.month, 1 - TREND_MONTHS), to: endOfMonth(ui.month), orderBy: 'date', desc: true }),
-      repo.list('categories', { orderBy: 'sort' }), repo.list('savings_goals', { orderBy: 'key' }), repo.list('savings_contributions'), goalProgress(repo, 'life_admin')]);
+      repo.list('categories', { orderBy: 'sort' }), repo.list('savings_goals', { orderBy: 'key' }), repo.list('savings_contributions'), goalProgress(repo, 'life_admin'), repo.settings()]);
     await drawSavings(goals);
-    return { month: ui.month, rows, categories, goals, contributions, progress, today: repo.today() };
+    return { month: ui.month, rows, categories, goals, contributions, progress, cap: settings?.monthly_cap ?? null, today: repo.today() };
   }
 
   async function drawSavings(goals) {
@@ -93,14 +93,28 @@ export async function render(root, { params, repo, navigate }) {
     const left = budgeted.reduce((sum, c) => sum + c.budget - c.spent, 0);
     const months = Array.from({ length: TREND_MONTHS }, (_, i) => addMonths(data.month, i + 1 - TREND_MONTHS));
     const totals = months.map((m) => monthSummary(data.rows, data.categories, m));
+    const cap = capStatus({ cap: data.cap, expense, byCategory });
     return panel({},
-      stat({ label: 'Spent', value: formatMoney(expense), large: true, note: budgeted.length ? (left >= 0 ? `${formatMoney(left)} left across your budgets` : `${formatMoney(-left)} over your budgets`) : 'No budgets set yet' }),
+      cap ? capMeter(cap, expense) : stat({ label: 'Spent', value: formatMoney(expense), large: true, note: budgeted.length ? (left >= 0 ? `${formatMoney(left)} left across your budgets` : `${formatMoney(-left)} over your budgets`) : 'No budgets set yet' }),
       h('div', { class: 'stat-row' }, stat({ label: 'Income', value: formatMoney(income) }), stat({ label: 'Net', value: net < 0 ? `−${formatMoney(-net)}` : formatMoney(net) })),
       totals.some((t) => t.income || t.expense) && barChart({
         label: `Income and spending, ${TREND_MONTHS} months to ${monthName(data.month)}`, height: 180, format: (v) => formatMoney(v),
         labels: months.map((m) => formatDay(m, { month: 'short' })),
         series: [{ name: 'Income', values: totals.map((t) => t.income), color: 'muted' }, { name: 'Spending', values: totals.map((t) => t.expense), color: 'cyan' }],
       }));
+  }
+
+  /** The month against its cap: spent, what is left, and whether the budgets still fit under it. */
+  function capMeter(cap, expense) {
+    const over = cap.left < 0;
+    const forecast = data.month === startOfMonth(data.today) && !over && cap.budgeted > 0
+      && (cap.onTrackFor > cap.cap
+        ? h('p', { class: 'small text-due' }, `If you use up every budget, this month ends at ${formatMoney(cap.onTrackFor)}, ${formatMoney(cap.onTrackFor - cap.cap)} over your cap.`)
+        : h('p', { class: 'small muted' }, `Your budgets fit: used up, this month ends at ${formatMoney(cap.onTrackFor)}, ${formatMoney(cap.cap - cap.onTrackFor)} under your cap.`));
+    return h('div', { class: 'stack stack--sm' },
+      stat({ label: 'Spent', value: formatMoney(expense), large: true, note: over ? `${formatMoney(-cap.left)} over your ${formatMoney(cap.cap)} cap` : `${formatMoney(cap.left)} left of ${formatMoney(cap.cap)}` }),
+      progressBar({ value: Math.min(expense, cap.cap), max: cap.cap, color: over ? 'warn' : 'cyan', label: 'Monthly cap', valueText: `${cap.pct}% used` }),
+      forecast);
   }
 
   /** Budgeted categories as meters; the others as a share of all spending. */
@@ -110,7 +124,7 @@ export async function render(root, { params, repo, navigate }) {
     const filter = (id) => { ui.category = id ?? NONE; ui.kind = 'expense'; ui.shown = PAGE; view.redraw(); list.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
     const line = (c, meta, bar) => h('li', null, h('button', { type: 'button', class: 'cat-row', 'aria-label': `${c.category.name}: ${meta}. Show these transactions`, on: { click: () => filter(c.category.id) } },
       h('span', { class: 'cat-head' }, h('span', { class: 'row-title' }, c.category.name), h('span', { class: ['small', 'num', c.pct > 100 ? 'text-due' : 'muted'] }, meta)), bar));
-    return panel({ title: 'By category', actions: [{ label: 'Categories and budgets', onClick: () => { openCategories(repo); } }] },
+    return panel({ title: 'By category', actions: [{ label: data.cap ? 'Change cap' : 'Set monthly cap', onClick: () => { openCap(repo); } }, { label: 'Categories and budgets', onClick: () => { openCategories(repo); } }] },
       planned.length > 0 && h('ul', { class: 'cat-list' }, planned.map((c) => line(c,
         c.spent > c.budget ? `${formatMoney(c.spent)}, ${formatMoney(c.spent - c.budget)} over` : `${formatMoney(c.spent)} of ${formatMoney(c.budget)}`,
         progressBar({ value: c.spent, max: c.budget, color: c.pct > 100 ? 'warn' : 'cyan', label: `${c.category.name} budget`, valueText: `${c.pct}% used` })))),

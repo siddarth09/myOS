@@ -129,7 +129,7 @@ try {
     await a.context.setOffline(true);
     const row = await save(a.page, 'meditation_sessions', { date: '2026-12-24', kind: 'morning_meditation', minutes: '25' });
     await state(a.page, 'offline');
-    assert.equal(await a.page.evaluate(() => app.status.queued), 1);
+    assert.equal(await a.page.evaluate(() => app.status.queued), 2, 'the session and the habit it ticks');
     assert.equal((await inDb('meditation_sessions', `id=eq.${row.id}`)).length, 0);
     await a.context.setOffline(false);
     await settled(a.page);
@@ -284,7 +284,7 @@ try {
     await syncNow(b.page);
     const gate = await b.page.evaluate(() => app.repo.gateState());
     assert.equal(gate.open, false);
-    assert.equal(gate.goals.filter((g) => g.status === 'sealed').length, 5);
+    assert.equal(gate.goals.filter((g) => g.status === 'sealed').length, 3);
     assert.equal((await get(b.page, 'runs', run.id)).notes, 'after revoke');
     assert.equal((await inDb('gate_events', `user_id=eq.${sid.id}&event=eq.offer_revoked`)).length, 1);
   });
@@ -295,7 +295,7 @@ try {
     assert.equal((await inDb('settings', `user_id=eq.${sid.id}`))[0].manual_unlock, true);
     await a.page.evaluate(() => app.repo.setManualUnlock(false));
     await settled(a.page);
-    assert.equal((await inDb('goals', `user_id=eq.${sid.id}&status=eq.sealed`)).length, 5);
+    assert.equal((await inDb('goals', `user_id=eq.${sid.id}&status=eq.sealed`)).length, 3);
   });
 
   await check('a refused confirm holds its plan, lets other rows through, and can be fixed or discarded', async () => {
@@ -331,7 +331,7 @@ try {
     await a.page.evaluate((seq) => app.sync.discardFailed(seq), status.errors[0].seq);
     await settled(a.page);
     assert.equal((await a.page.evaluate(() => app.repo.gateState())).open, false);
-    assert.equal((await list(a.page, 'goals', { where: { status: 'sealed' } })).length, 5);
+    assert.equal((await list(a.page, 'goals', { where: { status: 'sealed' } })).length, 3);
     assert.equal(await get(a.page, 'run_plan_sessions', plan.id), undefined);
     assert.equal(await get(a.page, 'offers', second), undefined);
   });

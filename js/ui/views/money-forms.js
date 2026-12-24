@@ -1,6 +1,8 @@
 /** Dialogs for transactions, categories and budgets. */
 import { h, mount } from '../dom.js';
 import { button, dataRow, emptyState, formModal, openModal, toast } from '../components/index.js';
+import { monthSummary } from '../../core/money.js';
+import { endOfMonth, startOfMonth } from '../../util/dates.js';
 import { formatMoney } from '../../util/format.js';
 import { attempt } from '../live.js';
 
@@ -23,7 +25,7 @@ export async function openTransaction(repo, { row, kind = 'expense', date, onSav
     ],
     onSubmit: async (data) => {
       const saved = await repo.save('transactions', { ...(row && { id: row.id }), ...data });
-      if (!row) toast(`${data.kind === 'income' ? 'Income' : 'Expense'} logged: ${formatMoney(data.amount)}.`, { kind: 'ok' });
+      if (!row) toast(`${data.kind === 'income' ? 'Income' : 'Expense'} logged: ${formatMoney(data.amount)}.${data.kind === 'expense' ? await capLeft(repo, data.date) : ''}`, { kind: 'ok' });
       onSaved?.(saved);
     },
     onDelete: row && (() => repo.remove('transactions', row.id)),
@@ -34,6 +36,25 @@ export async function openTransaction(repo, { row, kind = 'expense', date, onSav
     mount(select, choices(e.target.value).map((o) => h('option', { value: o.value }, o.label)));
     select.value = '';
   });
+}
+
+/** The most to spend in a month, across every category. */
+export async function openCap(repo) {
+  const settings = await repo.settings();
+  formModal({
+    title: 'Monthly cap', submitLabel: 'Save cap', values: { monthly_cap: settings?.monthly_cap },
+    fields: [{ label: 'Most to spend in a month', name: 'monthly_cap', type: 'number', min: 0, step: 0.01, suffix: 'USD', wide: true, hint: 'Counts all spending, with or without a category budget. Leave empty for no cap.' }],
+    onSubmit: (data) => repo.updateSettings({ monthly_cap: data.monthly_cap || null }),
+  });
+}
+
+/** What a new expense leaves under this month's cap, as a sentence. Empty without a cap or for another month. */
+async function capLeft(repo, date) {
+  const today = repo.today();
+  const cap = (await repo.settings())?.monthly_cap;
+  if (!(cap > 0) || date.slice(0, 7) !== today.slice(0, 7)) return '';
+  const { expense } = monthSummary(await repo.list('transactions', { from: startOfMonth(today), to: endOfMonth(today) }), [], today);
+  return expense > cap ? ` ${formatMoney(expense - cap)} over your cap this month.` : ` ${formatMoney(cap - expense)} left this month.`;
 }
 
 /** Add or edit a category and its monthly budget. */
