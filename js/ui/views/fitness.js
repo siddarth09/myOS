@@ -9,6 +9,8 @@ import { askDelete, dayInText, groupBy, lastWeeks, rowList, shortDay } from './h
 import { byExercise, EPLEY_MAX_REPS, kg, personalRecords, setsText } from './fitness-stats.js';
 import { KINDS, openWorkoutEditor } from './fitness-editor.js';
 import { bodyPanel } from './fitness-body.js';
+import { stepsPanel } from './fitness-steps.js';
+import { withSource } from './health-source.js';
 import { live } from '../live.js';
 
 const GOAL = 'fitness_mind';
@@ -22,19 +24,19 @@ export async function render(root, { repo, navigate }) {
   async function load() {
     const gate = await repo.gateState();
     if (!isUnlocked(GOAL, gate)) return { sealed: true, gate };
-    const [workouts, sets, metrics, runs, progress] = await Promise.all([
-      repo.list('workouts', { orderBy: 'date', desc: true }), repo.list('workout_sets'), repo.list('body_metrics', { orderBy: 'date', desc: true }), repo.list('runs'), goalProgress(repo, GOAL),
+    const [workouts, sets, metrics, runs, steps, progress] = await Promise.all([
+      repo.list('workouts', { orderBy: 'date', desc: true }), repo.list('workout_sets'), repo.list('body_metrics', { orderBy: 'date', desc: true }), repo.list('runs'), repo.list('step_logs'), goalProgress(repo, GOAL),
     ]);
-    return { gate, workouts, sets, metrics, runs, progress, today: repo.today() };
+    return { gate, workouts, sets, metrics, runs, steps, progress, today: repo.today() };
   }
 
   const view = await live(root, repo, {
     styles: ['habits', 'fitness'], load, draw,
-    tables: ['workouts', 'workout_sets', 'body_metrics', 'runs', 'meditation_sessions', 'offers', 'settings', 'goals'],
+    tables: ['workouts', 'workout_sets', 'body_metrics', 'runs', 'step_logs', 'meditation_sessions', 'offers', 'settings', 'goals'],
   });
   return view.stop;
 
-  function draw({ sealed, gate, workouts, sets, metrics, runs, progress, today }) {
+  function draw({ sealed, gate, workouts, sets, metrics, runs, steps, progress, today }) {
     if (sealed) {
       const frame = document.createDocumentFragment();
       renderSealed(frame, GOAL, { goal: gate.goals.find((g) => g.key === GOAL), navigate });
@@ -58,7 +60,7 @@ export async function render(root, { repo, navigate }) {
       }),
       h('div', { class: 'grid-12' },
         h('div', { class: 'col-7 stack stack--lg' }, workoutPanel(), recordPanel()),
-        h('div', { class: 'col-5 stack stack--lg' }, weekPanel(), bodyPanel({ repo, metrics, today, ui, redraw: () => view.redraw() }))),
+        h('div', { class: 'col-5 stack stack--lg' }, weekPanel(), stepsPanel({ steps, today }), bodyPanel({ repo, metrics, today, ui, redraw: () => view.redraw() }))),
     ];
 
     function workoutPanel() {
@@ -71,7 +73,7 @@ export async function render(root, { repo, navigate }) {
           const groups = byExercise(setsOf.get(w.id) ?? []);
           return {
             title: `${KINDS[w.kind] ?? w.kind}, ${dayInText(w.date, today)}`,
-            badge: w.duration_min ? badge(`${formatNumber(w.duration_min)} min`) : null,
+            badge: withSource(w, w.duration_min && badge(`${formatNumber(w.duration_min)} min`)),
             meta: (groups.length > 0 || w.notes) && h('span', { class: 'workout-sets' },
               groups.map((g) => h('span', null, h('span', { class: 'workout-exercise' }, g.name), ` ${setsText(g.sets)}`)), w.notes && h('span', { class: 'workout-notes' }, w.notes)),
             onEdit: () => edit({ workout: w }), onDelete: () => askDelete(repo, 'workouts', w, 'this workout', 'This removes the workout and its sets from every device.'),

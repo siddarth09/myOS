@@ -5,10 +5,11 @@ import { kmToMi, miToKm } from '../../util/format.js';
 import { gatePanel } from './settings-gate.js';
 import { accountPanel, syncPanel } from './settings-sync.js';
 import { dataPanel } from './settings-data.js';
+import { healthPanel } from './settings-health.js';
 import { viewStyle } from '../live.js';
 
-/** @param {HTMLElement} root @param {{ repo: object, navigate: Function }} ctx */
-export async function render(root, { repo, navigate }) {
+/** @param {HTMLElement} root @param {{ repo: object, navigate: Function, params?: object }} ctx */
+export async function render(root, { repo, navigate, params }) {
   const [settings] = await Promise.all([repo.settings(), viewStyle('settings')]);
   const live = [
     formPanel(repo, 'Targets', targetFields, readTargets),
@@ -17,18 +18,18 @@ export async function render(root, { repo, navigate }) {
     aiPanel(repo),
   ];
   const [targets, preferences, gate, ai] = live;
-  const [account, sync, data] = [await accountPanel(repo), syncPanel(), dataPanel(repo)];
+  const [account, sync, health, data] = [await accountPanel(repo), syncPanel(), healthPanel(params?.health), dataPanel(repo)];
   if (settings) live.forEach((p) => p.update(settings));
   root.append(h('div', { class: 'stack stack--lg settings' },
     moduleHeader({ title: 'Settings' }),
-    h('div', { class: 'settings-grid' }, h('div', { class: 'settings-col' }, sync.el, targets.el, data.el),
+    h('div', { class: 'settings-grid' }, h('div', { class: 'settings-col' }, sync.el, health.el, targets.el, data.el),
       h('div', { class: 'settings-col' }, gate.el, preferences.el, ai.el, account.el))));
 
   const off = repo.subscribe(['settings', 'offers', 'goals', 'gate_events'], async () => {
     const next = await repo.settings();
     if (next) live.forEach((p) => p.update(next));
   });
-  return () => { off(); sync.stop(); };
+  return () => { off(); sync.stop(); health.stop(); };
 }
 
 /** A form that saves only what changed, and is never redrawn over unsaved typing. */

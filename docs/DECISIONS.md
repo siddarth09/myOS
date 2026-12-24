@@ -37,3 +37,7 @@ Append-only log. Newest at the bottom.
 - **Cold applications:** no contact for more than `settings.cold_after_days` (21) and no follow-up planned. Derived, never stored: a cold application keeps its status, stops asking for follow-ups, and comes back when something happens. Closing it is Sid's click: "They said no" (rejected) or "No reply" (withdrawn, not a reply).
 - **`goals.progress_pct` is saved when a page shows the goal** and the stored number differs.
 - **Revoking an offer reseals only the gated goals**; Mind and the other daily goals stay open.
+- **Hevy and Google Health sync through one Edge Function, `health-sync`** (Sid's request, 2026-12-24). Keys are pasted once in Settings, stored in `health_connections`, and never sent back to the app. Health Connect is on-device only, so its data arrives through the Google Health app and Google's cloud API.
+- **`verify_jwt` is off for `health-sync`** because Google's redirect carries no sign-in. The function checks the caller of every POST with the Auth server, and the redirect is tied to a single-use state that lasts 10 minutes.
+- **What wins on import:** Sid's edits and deletions, then Hevy, then Google. An import that repeats a hand-logged entry of the same day and kind is skipped.
+- **Imports do not tick habits**, and Google walks under 30 minutes are not workouts.

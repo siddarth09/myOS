@@ -475,6 +475,10 @@
       // The function asks the Auth server to verify the caller's JWT itself, which works with both
       // the legacy and the asymmetric signing keys.
       "verify_jwt": false
+    },
+    "health-sync": {
+      // Same, and Google's OAuth redirect arrives without a JWT.
+      "verify_jwt": false
     }
   },
 

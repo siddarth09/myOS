@@ -8,6 +8,7 @@ import { formatNumber, plural } from '../../util/format.js';
 import { addDays, startOfMonth } from '../../util/dates.js';
 import { askDelete, dayInText, dayName, groupBy, heatKey, heatmap, lastWeeks, rowList, shortDay } from './habits-kit.js';
 import { MOODS, PRACTICES, QUALITY, SITTINGS, SLEEP_QUALITY, openJournalForm, openPracticeForm, openSleepForm, openTrainerForm } from './mind-forms.js';
+import { withSource } from './health-source.js';
 import { live } from '../live.js';
 
 const GOAL = 'fitness_mind';
@@ -133,7 +134,7 @@ export async function render(root, { repo, navigate }) {
         nights.length ? rowList({
           rows: nights, state: ui, key: 'nights', step: 3, redraw,
           toRow: (n) => ({
-            title: dayName(n.date, today), value: `${formatNumber(n.hours, 2)} h`, badge: n.quality ? badge(SLEEP_QUALITY[n.quality - 1]) : null,
+            title: dayName(n.date, today), value: `${formatNumber(n.hours, 2)} h`, badge: withSource(n, n.quality && badge(SLEEP_QUALITY[n.quality - 1])),
             onEdit: () => openSleepForm(repo, nights, n), onDelete: () => askDelete(repo, 'sleep_logs', n, 'this night'),
           }),
         }) : emptyState({ title: 'No nights logged', body: 'Log last night against the day you woke up.', actionLabel: 'Log sleep', onAction: open }));

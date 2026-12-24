@@ -1,6 +1,6 @@
 .workout-sets { display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
 .workout-exercise { color: var(--text-1); }
-.workout-notes { overflow-wrap: anywhere; }
+.workout-notes { overflow-wrap: anywhere; white-space: pre-line; }
 .records th { white-space: normal; vertical-align: bottom; }
 .records th[scope="row"] { vertical-align: top; color: var(--text-1); font-size: var(--fs-md); white-space: normal; }
 .records td { padding-left: var(--s2); }

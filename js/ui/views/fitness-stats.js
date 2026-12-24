@@ -26,7 +26,7 @@ export function byExercise(sets) {
   return [...groups.values()];
 }
 
-/** '60 kg × 8, 8, 7' with a new weight named only when it changes. */
+/** '60 kg × 8, 8, 7' with a new weight named only when it changes. Timed and carried sets have a weight and no reps. */
 export function setsText(sets) {
   const runs = [];
   for (const { weight_kg: weight, reps } of sets) {
@@ -34,7 +34,7 @@ export function setsText(sets) {
     if (runs.at(-1)?.w !== w) runs.push({ w, reps: [] });
     runs.at(-1).reps.push(has(reps) ? String(reps) : '–');
   }
-  return runs.map(({ w, reps }) => (w ? `${kg(w)}\u00a0×\u00a0${reps.join(', ')}` : `${reps.join(', ')} reps`)).join('; ');
+  return runs.map(({ w, reps }) => (w ? (reps.every((r) => r === '–') ? `${kg(w)}${reps.length > 1 ? `, ${reps.length} sets` : ''}` : `${kg(w)}\u00a0×\u00a0${reps.join(', ')}`) : `${reps.join(', ')} reps`)).join('; ');
 }
 
 /**

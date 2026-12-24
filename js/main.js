@@ -77,8 +77,8 @@ async function enter(session) {
   const id = ++screen;
   const app = { userId: session.user.id, teardown: () => {} };
   running = app;
-  const [{ repo }, sync, { createShell }, { startRouter }, { startScoreKeeper }] = await Promise.all([
-    import('./db/repo.js'), import('./db/sync.js'), import('./ui/shell.js'), import('./router.js'), import('./ui/day-score.js'),
+  const [{ repo }, sync, { createShell }, { startRouter }, { startScoreKeeper }, { startHealthSync }] = await Promise.all([
+    import('./db/repo.js'), import('./db/sync.js'), import('./ui/shell.js'), import('./router.js'), import('./ui/day-score.js'), import('./db/health.js'),
   ]);
   if (id !== screen) return;
   app.teardown = () => sync.stopSync();
@@ -90,6 +90,7 @@ async function enter(session) {
   const stopScores = startScoreKeeper(repo);
   const shell = createShell(root, { repo });
   const router = startRouter({ outlet: shell.outlet, repo, onChange: shell.setActive });
+  const stopHealth = startHealthSync();
   // The gate can open or close from another device: redraw a page that shows the wrong side of it.
   let { open } = await repo.gateState();
   const stopGate = repo.subscribe(['offers', 'settings', 'goals'], async () => {
@@ -99,6 +100,7 @@ async function enter(session) {
     if (router.current() !== 'offer' && (shell.outlet.querySelector('.sealed-view') || !open)) router.refresh();
   });
   app.teardown = () => {
+    stopHealth();
     stopGate();
     stopScores();
     router.stop();

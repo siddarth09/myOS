@@ -46,7 +46,8 @@ GitHub Pages only serves static files, so the database lives in **Supabase** (ma
    ├─ RPC functions: confirm_offer(), revoke_offer(), compute_daily_score()
    ├─ Storage: private bucket `offer-letters`
    ├─ Auth: password (emailed link as fallback), signups disabled after Sid's account exists
-   └─ Edge Function `extract-offer` (optional AI extraction, Anthropic key as secret)
+   ├─ Edge Function `extract-offer` (optional AI extraction, Anthropic key as secret)
+   └─ Edge Function `health-sync` (Hevy and Google Health import, see docs/HEALTH.md)
 ```
 
 Rules:
@@ -120,7 +121,8 @@ athlete-os/
 │  ├─ migrations/            ← numbered SQL files, never edited after applied
 │  ├─ seed.sql               ← dev-only seed
 │  └─ functions/
-│     └─ extract-offer/index.ts
+│     ├─ extract-offer/index.ts
+│     └─ health-sync/        ← index.ts, provider clients, pure import planning
 ├─ tests/
 │  ├─ core/*.test.js         ← node --test
 │  └─ e2e/                   ← optional Playwright smoke tests
@@ -152,7 +154,7 @@ Plus: an `updated_at` trigger on every table, RLS enabled, and one policy per ta
 IDs are generated **on the client** (uuid v4) so offline-created rows keep their identity after sync.
 
 ### 4.1 Core / gate
-- `settings` — one row per user: `display_name`, `timezone` (default `America/New_York`), `units` (`km`/`mi`, default `km`), `protein_target_g`, `water_target_ml`, `weekly_app_target`, `weekly_outreach_target`, `manual_unlock` bool default false, `theme_accent`.
+- `settings` — one row per user: `display_name`, `timezone` (default `America/New_York`), `units` (`km`/`mi`, default `km`), `protein_target_g`, `water_target_ml`, `weekly_app_target`, `weekly_outreach_target`, `manual_unlock` bool default false, `theme_accent`, `monthly_cap` (all spending in a month), `cold_after_days` (default 21).
 - `goals` — `key` (unique per user), `title`, `description`, `gated_by_offer` bool, `status` (`sealed` | `active` | `done` | `paused`), `target_date` date, `unlocked_at` timestamptz, `progress_pct` numeric (cached).
 - `offers` — `company`, `role`, `start_date` date, `salary_amount` numeric, `salary_period` (`year`|`month`|`hour`), `currency` default `USD`, `letter_path` text (Storage path), `extracted` jsonb (raw extraction output), `extraction_method` (`pdfjs-heuristic`|`ai`|`manual`), `confirmed_at` timestamptz, `revoked_at` timestamptz, `notes`.
 - `gate_events` — append-only audit: `event` (`offer_confirmed`|`offer_revoked`|`manual_unlock_on`|`manual_unlock_off`), `offer_id`, `payload` jsonb.
@@ -181,6 +183,11 @@ IDs are generated **on the client** (uuid v4) so offline-created rows keep their
 - `workouts` — `date`, `kind` (`gym`|`run`|`hike`|`mobility`|`other`), `duration_min`, `notes`.
 - `workout_sets` — `workout_id`, `exercise`, `set_no`, `reps`, `weight_kg`, `rpe`.
 - `body_metrics` — `date`, `weight_kg`, `waist_cm`, `chest_cm`, `arm_cm`, `thigh_cm`, `resting_hr`.
+
+### 4.6a Health sync
+- `workouts`, `sleep_logs` and `body_metrics` carry `source` (`hevy`|`google_health`, null when logged by hand) and `external_id`; `workouts` also `started_at`.
+- `step_logs` — `date` unique per user, `steps`, `source`.
+- `health_connections` — keys and tokens per provider. Server only: no policy, no grant to the client, not in Dexie, never synced or exported.
 
 ### 4.7 Mind
 - `meditation_sessions` — `date`, `kind` (`morning_meditation`|`evening_cleaning`|`prayer`), `minutes`, `quality` 1–5, `notes`.
@@ -463,7 +470,7 @@ Pinned versions: supabase-js `2.120.0`, dexie `4.4.7`, chart.js `4.6.3`, pdfjs-d
 ---
 
 ## 15. Version 2 ideas (do not build now)
-- Strava / Health Connect import for runs and workouts.
+- Strava import. (Hevy and Google Health are built: docs/HEALTH.md.)
 - Push notifications for follow-ups and training (Web Push via an Edge Function).
 - AI weekly review summary and next-week plan from the logs.
 - Acclimatization day planner for the actual EBC itinerary.
