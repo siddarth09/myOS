@@ -107,7 +107,7 @@ npx supabase@latest start
 npx supabase@latest db reset   # apply every migration to an empty local database
 ```
 
-Emails from the local stack do not go out. Read them in the local mail viewer, whose address `supabase start` prints.
+On `localhost` with the local stack, the app signs you in as `OWNER_EMAIL` by itself. Signing out shows the sign-in page until you reload. At `127.0.0.1` you sign in by email as on the real site; those emails do not go out, so read them in the local mail viewer (<http://127.0.0.1:54324>).
 
 On localhost the service worker asks the network first, so an edit shows after one reload.
 

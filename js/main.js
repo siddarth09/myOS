@@ -125,10 +125,12 @@ async function boot() {
   }
   // Read before cleaning the address: supabase-js needs ?code= to finish a sign-in link.
   const linkError = remote.authLinkError();
-  const session = await remote.getSession();
+  let session = await remote.getSession();
   cleanUrl();
+  let localError = null;
+  if (!session) ({ session, error: localError } = await remote.signInLocally());
   if (session) await enter(session);
-  else await showView('login', { error: linkError });
+  else await showView('login', { error: linkError ?? localError });
 
   remote.onAuthChange((next) => {
     if (next && running?.userId === next.user.id) return;

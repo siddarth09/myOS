@@ -3,7 +3,7 @@ import { h, field, formData, mount } from '../dom.js';
 import { brandMark } from '../components/icon.js';
 import { button, submitForm } from '../components/modal.js';
 import { client, sendMagicLink } from '../../db/remote.js';
-import { OWNER_EMAIL } from '../../config.js';
+import { LOCAL_INBOX_URL, OWNER_EMAIL } from '../../config.js';
 
 const EMAIL_KEY = 'athlete-os-email';
 
@@ -50,6 +50,9 @@ export async function render(root, { params = {} } = {}) {
     const heading = h('h1', { tabindex: '-1' }, 'Check your email');
     mount(body, heading,
       h('p', { class: 'muted' }, 'A sign-in link is on its way to ', h('strong', null, email), '. It works once and for one hour. Open it in this browser: another browser, or the one inside a mail app, cannot finish the sign-in.'),
+      LOCAL_INBOX_URL && h('div', { class: 'banner banner--warn' },
+        h('p', null, 'This is the local test setup, so nothing reaches your real inbox. Open the newest email in the test inbox and select its link. You do not need a code.'),
+        h('a', { class: 'btn btn--primary', href: LOCAL_INBOX_URL, target: '_blank', rel: 'noopener' }, 'Open test inbox')),
       h('details', { class: 'login-code' }, h('summary', null, 'My email shows a code'), form),
       button({ label: 'Use another email or resend', onClick: () => { askEmail(); } }));
     heading.focus();

@@ -1,6 +1,6 @@
 /** Supabase client and sign-in. */
 import { createClient } from '../vendor.js';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
+import { LOCAL_LOGIN, SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
 
 const STORAGE_KEY = 'athlete-os-auth';
 const authListeners = new Set();
@@ -95,6 +95,22 @@ export function onAuthChange(cb) {
   return () => {
     authListeners.delete(cb);
     data.subscription.unsubscribe();
+  };
+}
+
+/**
+ * Local stack only: sign in as the owner without an email, creating the account on an empty database.
+ * @returns {Promise<{ session: object | null, error: string | null }>}
+ */
+export async function signInLocally() {
+  if (!LOCAL_LOGIN) return { session: null, error: null };
+  const { auth } = client();
+  let { data, error } = await auth.signInWithPassword(LOCAL_LOGIN);
+  if (error?.code === 'invalid_credentials') ({ data, error } = await auth.signUp(LOCAL_LOGIN));
+  if (!error) return { session: data.session, error: null };
+  return {
+    session: null,
+    error: error.name === 'AuthRetryableFetchError' ? 'The local database is not running. Start it with "npx supabase start", then reload' : error.message,
   };
 }
 
