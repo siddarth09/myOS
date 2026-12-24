@@ -1,0 +1,57 @@
+/** Sign in with an emailed link, or the code from the same email. */
+import { h, field, formData, mount } from '../dom.js';
+import { brandMark } from '../components/icon.js';
+import { button, submitForm } from '../components/modal.js';
+import { client, sendMagicLink } from '../../db/remote.js';
+
+const EMAIL_KEY = 'athlete-os-email';
+
+/** Success fires onAuthChange, and main.js takes over. */
+async function verifyCode(email, code) {
+  const token = code.replace(/\s/g, '');
+  if (!/^\d{6,10}$/.test(token)) throw new Error('Enter the digits from the email, without letters.');
+  const { error } = await client().auth.verifyOtp({ email, token, type: 'email' });
+  if (error) throw new Error(/expired|invalid/i.test(error.message) ? 'That code is wrong or has expired. Send a new email and try again.' : error.message);
+}
+
+export async function render(root, { params = {} } = {}) {
+  const body = h('div', { class: 'stack' });
+  root.append(h('div', { class: 'gatehouse-inner' }, h('span', { class: 'wordmark' }, brandMark(30), 'Athlete OS'), body));
+
+  function askEmail(error) {
+    const submit = button({ label: 'Email me a sign-in link', kind: 'primary', type: 'submit' });
+    const form = h('form', { class: 'stack' },
+      field({ label: 'Email', name: 'email', type: 'email', required: true, autocomplete: 'email', inputmode: 'email', value: localStorage.getItem(EMAIL_KEY) ?? '' }),
+      submit);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (submit.disabled) return;
+      const { email } = formData(form);
+      if (await submitForm(form, submit, () => sendMagicLink(email))) {
+        localStorage.setItem(EMAIL_KEY, email);
+        checkEmail(email);
+      }
+    });
+    mount(body, h('h1', null, 'Sign in'),
+      error && h('p', { class: 'form-error', role: 'alert' }, `${error.replace(/\+/g, ' ').replace(/\.?$/, '.')} Send a new link below.`),
+      h('p', { class: 'muted' }, 'No password. Open the link on this device, in this browser.'), form);
+  }
+
+  function checkEmail(email) {
+    const submit = button({ label: 'Sign in with code', kind: 'primary', type: 'submit' });
+    const form = h('form', { class: 'stack' },
+      field({ label: 'Code from the email', name: 'code', required: true, inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 12 }), submit);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!submit.disabled) submitForm(form, submit, ({ code }) => verifyCode(email, code));
+    });
+    const heading = h('h1', { tabindex: '-1' }, 'Check your email');
+    mount(body, heading,
+      h('p', { class: 'muted' }, 'A sign-in link is on its way to ', h('strong', null, email), '. It works once and for one hour.'),
+      h('details', { class: 'login-code' }, h('summary', null, 'My email shows a code'), form),
+      button({ label: 'Use another email or resend', onClick: () => { askEmail(); } }));
+    heading.focus();
+  }
+
+  askEmail(params.error);
+}

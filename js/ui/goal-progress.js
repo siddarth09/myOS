@@ -1,0 +1,70 @@
+/** Loads the rows each goal needs and hands them to core/progress.js. */
+import {
+  bikeProgress, careerProgress, ebcProgress, fitnessMindProgress, halfProgress, lifeAdminProgress,
+} from '../core/progress.js';
+import { addDays, rangeDays } from '../util/dates.js';
+import { accountStart, habitTally } from './day-score.js';
+import { savedAmount } from './savings.js';
+
+const windowFrom = (iso) => addDays(iso, -27);
+
+const LOADERS = {
+  async career(repo, state) {
+    return careerProgress({ applications: await repo.list('applications'), gateOffer: state.offer });
+  },
+  async bike(repo) {
+    const [bikes, purchases, { saved, target }] = await Promise.all([
+      repo.list('bikes'), repo.list('bike_purchase'), savedAmount(repo, 'bike')]);
+    return bikeProgress({ bikes, savedAmount: saved, targetAmount: target, purchased: purchases.length > 0 });
+  },
+  async half_marathon(repo, state, todayIso) {
+    const [sessions, runs] = await Promise.all([repo.list('run_plan_sessions'), repo.list('runs')]);
+    const raceDone = sessions.some((s) => s.kind === 'race' && s.completed_run_id) || runs.some((r) => r.kind === 'race' && r.distance_km >= 21);
+    return halfProgress({ sessions, todayIso, raceDone });
+  },
+  async ebc(repo) {
+    const [sessions, checklist, { saved, target }] = await Promise.all([
+      repo.list('trek_plan_sessions'), repo.list('checklist_items'), savedAmount(repo, 'ebc')]);
+    return ebcProgress({ sessions, checklist, savedAmount: saved, targetAmount: target });
+  },
+  async fitness_mind(repo, state, todayIso) {
+    const range = { from: windowFrom(todayIso), to: todayIso };
+    const [workouts, runs, meditations] = await Promise.all([
+      repo.list('workouts', range), repo.list('runs', range), repo.list('meditation_sessions', range)]);
+    return fitnessMindProgress({ workouts: [...workouts, ...runs], meditations, todayIso }); // a run is a workout too
+  },
+  async life_admin(repo, state, todayIso) {
+    const range = { from: windowFrom(todayIso), to: todayIso };
+    const [transactions, meals, habits, checks] = await Promise.all([
+      repo.list('transactions', range), repo.list('meals', range), repo.list('habits'), repo.list('habit_checks', range)]);
+    const protein = new Map();
+    for (const m of meals) protein.set(m.date, (protein.get(m.date) ?? 0) + (Number(m.protein_g) || 0));
+    const target = Number(state.settings?.protein_target_g) || 0;
+    const start = accountStart(state) ?? range.from;
+    const habitDays = rangeDays(start > range.from ? start : range.from, todayIso).map((date) => {
+      const { scheduled, done } = habitTally(habits, checks, date, state);
+      return { date, fraction: scheduled ? done / scheduled : 0 };
+    });
+    return lifeAdminProgress({
+      expenseDays: transactions.filter((t) => t.kind === 'expense').map((t) => t.date),
+      proteinHitDays: target > 0 ? [...protein].filter(([, grams]) => grams >= target).map(([date]) => date) : [],
+      habitDays, todayIso,
+    });
+  },
+};
+
+async function progressFor(repo, key, state) {
+  if (state.goals.find((g) => g.key === key)?.status === 'done') return 100;
+  return LOADERS[key] ? LOADERS[key](repo, state, repo.today()) : 0;
+}
+
+/** @param {object} repo @param {string} goalKey @returns {Promise<number>} 0 to 100 */
+export async function goalProgress(repo, goalKey) {
+  return progressFor(repo, goalKey, await repo.gateState());
+}
+
+/** @returns {Promise<Record<string, number>>} progress of every goal by key */
+export async function allGoalProgress(repo) {
+  const state = await repo.gateState();
+  return Object.fromEntries(await Promise.all(Object.keys(LOADERS).map(async (key) => [key, await progressFor(repo, key, state)])));
+}
