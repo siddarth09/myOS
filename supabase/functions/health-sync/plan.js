@@ -18,8 +18,11 @@ export function decide(stamp, stored) {
   return upstream > here ? 'replace' : upstream === here ? 'same' : 'keep';
 }
 
-const WORKOUT_COLUMNS = ['date', 'kind', 'duration_min', 'notes'];
-const workoutDiffers = (row, stored) => !live(stored) || ms(row.started_at) !== ms(stored.started_at) || WORKOUT_COLUMNS.some((c) => !same(row[c], stored[c]));
+/** What a watch measured. The app has no fields for these, so they are not Sid's words. */
+const MEASURED = ['activity', 'distance_km', 'avg_hr', 'max_hr', 'kcal', 'elevation_m', 'zone_min'];
+const WORKOUT_COLUMNS = ['date', 'kind', 'duration_min', 'notes', ...MEASURED];
+/** A column the import did not read (undefined) is not a difference. */
+const workoutDiffers = (row, stored) => !live(stored) || ms(row.started_at) !== ms(stored.started_at) || WORKOUT_COLUMNS.some((c) => row[c] !== undefined && !same(row[c], stored[c]));
 
 function span(row) {
   const start = ms(row.started_at);
@@ -37,11 +40,13 @@ export function overlaps(a, b) {
 /**
  * Is this hand-logged entry clearly the workout being imported? Same day, same kind, and lengths within ten
  * minutes or a quarter of each other. An entry without a length matches too, except for the vague kind "other".
+ * A walk may have been logged as a hike or as "other"; then both lengths must be known.
  */
 export function sameSession(row, hand) {
-  if (row.date !== hand.date || row.kind !== hand.kind) return false;
+  const loose = row.kind === 'walk' && ['hike', 'other'].includes(hand.kind);
+  if (row.date !== hand.date || (row.kind !== hand.kind && !loose)) return false;
   const [a, b] = [Number(row.duration_min) || 0, Number(hand.duration_min) || 0];
-  if (!a || !b) return row.kind !== 'other';
+  if (!a || !b) return row.kind !== 'other' && !loose;
   return Math.abs(a - b) <= Math.max(10, Math.max(a, b) / 4);
 }
 
@@ -99,11 +104,12 @@ export function planHevy({ candidates, rows, sets, links: before, googleStamps =
 /**
  * @param {{ candidates: object[], rows: object[], runs: object[], from: string, to: string, links: object, stamps: object, hevyConnected: boolean }} o
  *   candidates: everything Google has from `from` to `to`. stamps: as saved by the last sync.
- * @returns {{ workouts: object[], remove: object[], links: object, stamps: object }}
+ * @returns {{ workouts: object[], fill: { row: object, values: object }[], remove: object[], links: object, stamps: object }}
+ *   fill: measurements to add to workouts Sid edited, without touching what he wrote
  */
 export function planGoogle({ candidates, rows, runs, from, to, links: before, stamps, hevyConnected }) {
   const links = { ...before };
-  const plan = { workouts: [], remove: [], links, stamps: Object.fromEntries(candidates.map((c) => [c.externalId, c.stamp])) };
+  const plan = { workouts: [], fill: [], remove: [], links, stamps: Object.fromEntries(candidates.map((c) => [c.externalId, c.stamp])) };
   const byId = new Map(rows.map((r) => [r.id, r]));
   const hand = handLogged(rows, runs);
   // A Hevy workout deleted in the app must not come back as its Google copy. One removed by disconnecting Hevy may.
@@ -115,7 +121,12 @@ export function planGoogle({ candidates, rows, runs, from, to, links: before, st
       continue;
     }
     const verdict = decide(stamp, stored);
-    if (verdict === 'insert' ? claim(row, hand, links) : verdict === 'keep') continue;
+    if (verdict === 'keep') {
+      const values = Object.fromEntries(MEASURED.filter((c) => !same(row[c], null) && same(stored[c], null)).map((c) => [c, row[c]]));
+      if (live(stored) && Object.keys(values).length) plan.fill.push({ row: stored, values });
+      continue;
+    }
+    if (verdict === 'insert' && claim(row, hand, links)) continue;
     if (verdict !== 'same' || workoutDiffers(row, stored)) plan.workouts.push(row);
   }
   // Deleted in Google Health, or merged there into another recording.
@@ -153,6 +164,29 @@ export function planSteps({ userId, days, rows }) {
     return !row || (asImported(row) && (!live(row) || row.steps !== steps));
   }).map(({ date, steps }) => ({
     id: deterministicId(userId, 'step_logs', date), user_id: userId, date, steps, source: 'google_health', edited_at: dayStamp(date), deleted_at: null,
+  }));
+}
+
+/** Every measured column of health_days. */
+export const DAY_COLUMNS = `distance_km floors elevation_m active_zone_min light_min moderate_min vigorous_min active_kcal total_kcal
+  zone_light_min zone_moderate_min zone_vigorous_min zone_peak_min hrv_ms hrv_deep_ms spo2_pct spo2_low_pct respiratory_rate skin_temp_delta_c
+  sleep_deep_min sleep_rem_min sleep_light_min sleep_awake_min sleep_in_bed_min vo2_max run_vo2_max body_fat_pct`.split(/\s+/);
+
+/**
+ * Daily signals. What was read is laid over what is stored, so a type that did not answer keeps its values.
+ * @param {{ userId: string, days: { date: string, values: object }[], rows: object[] }} o a day may appear more than once
+ * @returns {object[]} rows to upsert, all with the same columns
+ */
+export function planDays({ userId, days, rows }) {
+  const stored = new Map(rows.map((r) => [r.date, r]));
+  const wanted = new Map();
+  for (const { date, values } of days) wanted.set(date, { ...wanted.get(date), ...values });
+  return [...wanted].filter(([date, values]) => {
+    const row = stored.get(date);
+    return !row || (asImported(row) && (!live(row) || Object.entries(values).some(([c, v]) => !same(row[c], v))));
+  }).map(([date, values]) => ({
+    id: deterministicId(userId, 'health_days', date), user_id: userId, date, source: 'google_health', edited_at: dayStamp(date), deleted_at: null,
+    ...Object.fromEntries(DAY_COLUMNS.map((c) => [c, values[c] ?? stored.get(date)?.[c] ?? null])),
   }));
 }
 

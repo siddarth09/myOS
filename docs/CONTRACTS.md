@@ -202,6 +202,11 @@ Import components from `ui/components/index.js`. Units: store km/kg/ml always; s
 
 - `settings.monthly_cap` (null = no cap), `settings.cold_after_days` (default 21).
 - `workouts`, `sleep_logs`, `body_metrics` have `source` (`hevy` | `google_health` | null for hand-logged) and `external_id`; `workouts.started_at`. New synced table `step_logs (date, steps, source)`.
+- `workouts.kind` includes `walk`. Measured, null when logged by hand: `workouts.activity, distance_km, avg_hr, max_hr, kcal, elevation_m, zone_min`.
+- New synced table `health_days`, one row per day, columns in `20261225010000_health_days.sql`. Pull skips it quietly while the database does not have it yet (`NEW_TABLES` in `js/db/tables.js`).
+- `js/core/training-match.js` is pure: `allRuns`, `withRecordedRuns`, `withRecordedTrek`, `weeksOnFeet`, `longEfforts`. Rows it returns are for display and progress. Never save them.
+- `js/core/baseline.js`: `againstUsual(rows, column, { today })`. `js/ui/views/fitness-recovery.js`: `recoveryPanel({ days, sleep, metrics, today })`.
+- To make connected accounts read their 90 days again, raise `VERSION` in `supabase/functions/health-sync/google.js`. A new daily type in `signals.js` needs no raise.
 - `health_connections` is server-only: never synced, absent from `TABLES`, unreadable by the client.
 - Edge Function `health-sync` (bearer JWT) takes `{ action }`: `status`, `connect_hevy { api_key }`, `google_start { client_id, client_secret, return_to }` → `{ url }`, `sync`, `disconnect { provider }`. `GET /health-sync/callback` finishes Google's OAuth.
 - `js/db/health.js` wraps it for the UI: `healthStatus()`, `connectHevy(key)`, `startGoogle({...})`, `syncHealth({ force })`, `disconnectHealth(provider)`. Imported rows reach the UI through the normal pull.

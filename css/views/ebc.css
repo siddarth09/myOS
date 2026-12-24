@@ -17,3 +17,7 @@
 
 /* On a laptop the plan stands beside the trek card and the savings; on a phone it comes between them. */
 @media (min-width: 900px) { .ebc-plan { grid-row: span 2; align-self: start; } }
+
+.ebc-feet { display: grid; gap: var(--s5); }
+.ebc-feet > * { min-width: 0; }
+@media (min-width: 900px) { .ebc-feet { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

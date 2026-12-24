@@ -10,9 +10,11 @@ import { checklistPanel } from './ebc-checklists.js';
 import { planPanel } from './ebc-plan.js';
 import { conflictNotice, notesPanel, trekCard } from './ebc-trek.js';
 import { liveView, notice } from './half-shared.js';
+import { allRuns, withRecordedTrek } from '../../core/training-match.js';
+import { feetPanel } from './ebc-feet.js';
 import { viewStyle } from '../live.js';
 
-const TABLES = ['treks', 'trek_plan_sessions', 'checklist_items', 'savings_goals', 'savings_contributions', 'races', 'runs', 'run_plan_sessions', 'goals', 'settings'];
+const TABLES = ['treks', 'trek_plan_sessions', 'checklist_items', 'savings_goals', 'savings_contributions', 'races', 'runs', 'run_plan_sessions', 'workouts', 'health_days', 'goals', 'settings'];
 
 export async function render(root, { repo, navigate }) {
   const state = await repo.gateState();
@@ -26,12 +28,14 @@ export async function render(root, { repo, navigate }) {
   return liveView(root, {
     repo, tables: TABLES,
     async draw({ first, redraw }) {
-      const [progress, trek, sessions, items, race, raceSessions, runs, goal, saved, savings] = await Promise.all([
+      const [progress, trek, planned, items, race, raceSessions, runs, goal, saved, savings, workouts, days, settings] = await Promise.all([
         goalProgress(repo, 'ebc'), repo.first('treks', {}), repo.list('trek_plan_sessions', { orderBy: 'date' }),
         repo.list('checklist_items', { orderBy: 'sort' }), repo.first('races', { kind: 'half' }),
         repo.list('run_plan_sessions'), repo.list('runs'), repo.first('goals', { key: 'ebc' }),
-        savedAmount(repo, 'ebc'), savingsPanel(repo, 'ebc'),
+        savedAmount(repo, 'ebc'), savingsPanel(repo, 'ebc'), repo.list('workouts'), repo.list('health_days'), repo.settings(),
       ]);
+      const sessions = withRecordedTrek(planned, workouts);
+      const units = settings?.units ?? 'km';
       const done = goal?.status === 'done';
       const header = moduleHeader({
         title: 'Everest Base Camp', ring: { value: progress, animate: first },
@@ -50,15 +54,16 @@ export async function render(root, { repo, navigate }) {
       const short = !done && trekStart >= todayIso && ebcPlanMode(sessions, trekStart) === 'finish_safely';
       return [
         header,
-        conflictNotice(repo, { trek, race, raceDone: Boolean(findRaceRun(race, raceSessions, runs)), navigate, hasPlan, done }),
+        conflictNotice(repo, { trek, race, raceDone: Boolean(findRaceRun(race, raceSessions, allRuns({ runs, workouts }))), navigate, hasPlan, done }),
         short && notice({
           warn: true, title: 'Short training plan',
           body: 'Training started less than 8 weeks before the trek, so packs and hikes stay lighter. Talk to your guide about a slower itinerary, or pick a later start.',
         }),
         h('div', { class: 'grid-12' },
           trekCard(repo, { trek, goal, done, hasPlan, todayIso, saved }),
-          planPanel(repo, { sessions, trekStart, todayIso, halfActive: raceSessions.length > 0 }, ui, redraw),
+          planPanel(repo, { sessions, trekStart, todayIso, units, halfActive: raceSessions.length > 0 }, ui, redraw),
           savings,
+          feetPanel({ runs, workouts, days, units, todayIso }),
           checklistPanel(repo, { items, todayIso }, ui, redraw),
           notesPanel(repo, trek)),
       ];

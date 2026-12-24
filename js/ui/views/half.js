@@ -10,23 +10,27 @@ import { calendarPanel, mileagePanel, weekPanel } from './half-plan.js';
 import { modeNotice, openPlanForm, raceCard } from './half-race.js';
 import { RUN_KINDS, askDeleteRun, openRunForm } from './half-run-form.js';
 import { LONG_DATE, SHORT_DATE, liveView } from './half-shared.js';
+import { allRuns, withRecordedRuns } from '../../core/training-match.js';
+import { effortText, enginePanel, walksPanel } from './half-watch.js';
+import { withSource } from './health-source.js';
 import { viewStyle } from '../live.js';
 
-const TABLES = ['races', 'run_plan_sessions', 'runs', 'goals', 'settings'];
+const TABLES = ['races', 'run_plan_sessions', 'runs', 'workouts', 'health_days', 'body_metrics', 'goals', 'settings'];
 const PAGE = 8;
 
 function runRow(repo, run, sessions, units) {
-  const session = sessions.find((s) => s.id === run.plan_session_id);
+  // A recorded run covers its session without a stored link. It is edited on the Fitness page.
+  const session = sessions.find((s) => s.id === run.plan_session_id || s.completed_run_id === run.id);
   return dataRow({
     title: `${formatDistance(run.distance_km, units)}, ${formatDay(run.date, SHORT_DATE)}`,
-    badge: badge(RUN_KINDS[run.kind] ?? 'Run'),
+    badge: withSource(run, !run.imported && badge(RUN_KINDS[run.kind] ?? 'Run')),
     meta: [
-      [formatDuration(run.duration_s), run.effort && `effort ${run.effort} of 10`, session && 'planned'].filter(Boolean).join(', '),
+      [run.duration_s && formatDuration(run.duration_s), effortText(run), run.effort && `effort ${run.effort} of 10`, session && 'planned'].filter(Boolean).join(', '),
       run.notes && h('span', { class: 'run-notes' }, run.notes),
     ],
-    value: formatPace(run.distance_km > 0 ? run.duration_s / run.distance_km : null, units),
-    onEdit: () => openRunForm(repo, { run }),
-    onDelete: () => askDeleteRun(repo, run, units),
+    value: formatPace(run.distance_km > 0 && run.duration_s ? run.duration_s / run.distance_km : null, units),
+    onEdit: run.imported ? undefined : () => openRunForm(repo, { run }),
+    onDelete: run.imported ? undefined : () => askDeleteRun(repo, run, units),
   });
 }
 
@@ -53,12 +57,15 @@ export async function render(root, { repo, navigate }) {
   return liveView(root, {
     repo, tables: TABLES,
     async draw({ first, redraw }) {
-      const [progress, settings, race, sessions, runs] = await Promise.all([
+      const [progress, settings, race, planned, logged, workouts, days, metrics] = await Promise.all([
         goalProgress(repo, 'half_marathon'), repo.settings(), repo.first('races', { kind: 'half' }),
         repo.list('run_plan_sessions', { orderBy: 'date' }), repo.list('runs', { orderBy: 'date', desc: true }),
+        repo.list('workouts'), repo.list('health_days'), repo.list('body_metrics'),
       ]);
       const units = settings?.units ?? 'km';
       const todayIso = repo.today();
+      const runs = allRuns({ runs: logged, workouts });
+      const sessions = withRecordedRuns(planned, runs);
       const raceRun = findRaceRun(race, sessions, runs);
       const data = { race, raceRun, sessions, runs, units, todayIso };
       const subtitle = raceRun ? 'You finished your half marathon.'
@@ -84,7 +91,9 @@ export async function render(root, { repo, navigate }) {
           })),
           mileagePanel(data),
           calendarPanel(repo, data, ui, redraw),
-          runsPanel(repo, data, ui, redraw)),
+          runsPanel(repo, data, ui, redraw),
+          walksPanel({ workouts, units, todayIso }),
+          enginePanel({ days, metrics, todayIso })),
       ];
     },
   });

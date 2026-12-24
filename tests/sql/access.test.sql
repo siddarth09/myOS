@@ -1,10 +1,10 @@
 -- Row level security, grants, and cross-user references, on every table.
--- 35 synced tables, plus health_connections, which holds API keys and is for the server alone.
-select test.eq(count(*)::int, 36, 'all 36 tables exist') from pg_tables where schemaname = 'public';
+-- 36 synced tables, plus health_connections, which holds API keys and is for the server alone.
+select test.eq(count(*)::int, 37, 'all 37 tables exist') from pg_tables where schemaname = 'public';
 select test.eq(count(*)::int, 0, 'every table has RLS on') from pg_class c
   where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity;
-select test.eq(count(*)::int, 35, 'one policy per synced table') from pg_policies where schemaname = 'public' and tablename <> 'health_connections';
-select test.eq(count(*)::int, 35, 'every synced table is in the realtime publication') from pg_publication_tables
+select test.eq(count(*)::int, 36, 'one policy per synced table') from pg_policies where schemaname = 'public' and tablename <> 'health_connections';
+select test.eq(count(*)::int, 36, 'every synced table is in the realtime publication') from pg_publication_tables
   where pubname = 'supabase_realtime' and schemaname = 'public';
 select test.eq(count(*)::int, 0, 'anon has no table privilege of any kind') from pg_tables t,
   unnest(array['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger']) p

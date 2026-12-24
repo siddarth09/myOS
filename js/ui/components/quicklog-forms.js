@@ -72,7 +72,7 @@ async function buildRun(ctx) {
 const buildWorkout = (ctx) => ({
   submitLabel: 'Log workout',
   fields: [
-    { label: 'Type', name: 'kind', type: 'select', required: true, options: options([['gym', 'Gym'], ['hike', 'Hike'], ['mobility', 'Mobility'], ['run', 'Run'], ['other', 'Other']]) },
+    { label: 'Type', name: 'kind', type: 'select', required: true, options: options([['gym', 'Gym'], ['walk', 'Walk'], ['hike', 'Hike'], ['mobility', 'Mobility'], ['run', 'Run'], ['other', 'Other']]) },
     { label: 'Duration', name: 'duration_min', type: 'number', min: 1, step: 1, inputmode: 'numeric', required: true, suffix: 'min' },
     { ...dateField(ctx), wide: true },
     { label: 'Notes', name: 'notes', type: 'textarea', rows: 2, hint: 'Add sets and weights later in Fitness.' },

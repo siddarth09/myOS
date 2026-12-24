@@ -1,0 +1,28 @@
+/* Recovery panel on the Fitness page. */
+.recovery { container-type: inline-size; }
+.recovery-grid { display: grid; gap: var(--s5); }
+.recovery-grid > * { min-width: 0; }
+@container (min-width: 760px) { .recovery-grid:not(.recovery-grid--one) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--s6); } }
+
+.recovery-hours { margin-top: var(--s2); font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 500; line-height: 1.1; }
+.stage-bar { display: flex; gap: 2px; height: 14px; margin-block: var(--s4) var(--s3); }
+.stage-bar > span { flex: 1 1 0; min-width: 2px; background: var(--stage); }
+[data-stage="deep"] { --stage: var(--chart-violet); }
+[data-stage="rem"] { --stage: var(--chart-cyan); }
+[data-stage="light"] { --stage: var(--chart-muted); }
+[data-stage="awake"] { --stage: var(--chart-amber); }
+.stage-list li { display: grid; grid-template-columns: 10px 4rem auto 1fr; align-items: baseline; gap: var(--s2); padding-block: 6px; font-size: var(--fs-sm); }
+.stage-list li::before { content: ""; width: 10px; height: 10px; background: var(--stage); }
+.stage-usual { color: var(--text-2); text-align: right; }
+
+.recovery-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--s2) var(--s4); padding-block: var(--s3); border-bottom: 1px solid var(--line); }
+.recovery-list + p { margin-top: var(--s3); }
+.recovery-main { display: grid; gap: 2px; }
+.recovery-usual { color: var(--text-2); font-size: var(--fs-sm); }
+.recovery-trend { width: 96px; }
+.recovery-value { min-width: 7rem; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 500; text-align: right; }
+@container (max-width: 480px) {
+  .recovery-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .recovery-main { grid-column: 1 / -1; }
+  .recovery-value { min-width: 0; }
+}

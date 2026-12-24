@@ -8,7 +8,7 @@ export const ALL_SCOPES = ['activity_and_fitness', 'sleep', 'health_metrics_and_
 /** What one account holds at both providers. Tests change it to act as the phone. */
 export const world = (over = {}) => ({
   hevyKey: randomUUID(), clientId: `${randomUUID()}.apps.googleusercontent.com`, clientSecret: `GOCSPX-${randomUUID().replaceAll('-', '')}`,
-  workouts: [], deleted: [], measurements: [], exercise: [], sleep: [], weight: [], rates: [], steps: [], scope: ALL_SCOPES, deny: false, dead: false, calls: [], secrets: [], ...over,
+  workouts: [], deleted: [], measurements: [], exercise: [], sleep: [], weight: [], rates: [], steps: [], signals: {}, heart: [], refuse: [], scope: ALL_SCOPES, deny: false, dead: false, calls: [], secrets: [], ...over,
 });
 
 export async function mockProviders() {
@@ -79,6 +79,12 @@ export async function mockProviders() {
     'weight/dataPoints:reconcile': ['weight', 1000, (p) => p.weight.sampleTime.physicalTime, 'weight.sample_time.civil_time'],
     'daily-resting-heart-rate/dataPoints:reconcile': ['rates', 1000, (p) => iso(p.dailyRestingHeartRate.date), 'daily_resting_heart_rate.date'],
   };
+  /** Types with daily totals, and the longest range of one request. */
+  const ROLLED = {
+    steps: 90, distance: 90, floors: 90, altitude: 90, 'active-zone-minutes': 90, 'active-minutes': 14, 'active-energy-burned': 90, 'total-calories': 14,
+    'time-in-heart-rate-zone': 90, 'run-vo2-max': 90, 'body-fat': 90,
+  };
+  const DAILY = ['daily-vo2-max', 'daily-heart-rate-variability', 'daily-oxygen-saturation', 'daily-respiratory-rate', 'daily-sleep-temperature-derivations'];
   const iso = (d) => `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`;
 
   function google(req, url, body) {
@@ -86,10 +92,26 @@ export async function mockProviders() {
     if (!w) return [401, { error: { code: 401, status: 'UNAUTHENTICATED' } }];
     const path = url.pathname.replace('/google/v4/users/me/dataTypes/', '');
     w.calls.push(`google ${path}`);
-    if (path === 'steps/dataPoints:dailyRollUp') {
+    const [type, method] = path.split('/dataPoints:');
+    if (w.refuse.includes(type)) return [400, { error: { code: 400, status: 'INVALID_ARGUMENT' } }];
+    if (path === 'heart-rate/dataPoints:rollUp') {
+      const { range, windowSize } = JSON.parse(body);
+      expect(windowSize === '300s' && Date.parse(range.endTime) - Date.parse(range.startTime) <= 14 * 86400000, 'heart rate roll-up');
+      return [200, { rollupDataPoints: w.heart.filter((x) => x.startTime >= range.startTime && x.endTime <= range.endTime) }];
+    }
+    if (method === 'dailyRollUp') {
       const { range, windowSizeDays } = JSON.parse(body);
-      expect(windowSizeDays === 1, 'roll-up window');
-      return [200, { rollupDataPoints: w.steps.filter((s) => iso(s.civilStartTime.date) >= iso(range.start.date) && iso(s.civilStartTime.date) < iso(range.end.date)) }];
+      const length = (Date.parse(iso(range.end.date)) - Date.parse(iso(range.start.date))) / 86400000;
+      expect(ROLLED[type] && windowSizeDays === 1 && length <= ROLLED[type], `roll-up of ${type} over ${length} days`);
+      const all = type === 'steps' ? w.steps : w.signals[type] ?? [];
+      return [200, { rollupDataPoints: all.filter((s) => iso(s.civilStartTime.date) >= iso(range.start.date) && iso(s.civilStartTime.date) < iso(range.end.date)) }];
+    }
+    if (DAILY.includes(type)) {
+      const field = `${type.replaceAll('-', '_')}.date`;
+      const [, name, from, to] = /^(\S+) >= "([\d-]+)" AND \1 < "([\d-]+)"$/.exec(url.searchParams.get('filter')) ?? [];
+      expect(method === 'reconcile' && name === field, `${type} filter ${url.searchParams.get('filter')}`);
+      const date = (p) => iso(Object.values(p)[0].date);
+      return [200, { dataPoints: (w.signals[type] ?? []).filter((p) => date(p) >= from && date(p) < to) }];
     }
     const [key, max, when, field] = DATA[path] ?? [];
     expect(key, `unknown Google path ${path}`);

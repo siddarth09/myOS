@@ -103,7 +103,7 @@ async function askRegenerate(repo, moved) {
 export function raceCard(repo, { race, raceRun, sessions, units, todayIso }) {
   const days = diffDays(todayIso, race.race_date);
   const lead = raceRun
-    ? stat({ label: 'Finished', value: formatDuration(raceRun.duration_s), note: `${formatPace(raceRun.duration_s / raceRun.distance_km, units)} on ${formatDay(raceRun.date, LONG_DATE)}`, large: true })
+    ? stat({ label: 'Finished', value: raceRun.duration_s ? formatDuration(raceRun.duration_s) : 'Done', note: `${formatPace(raceRun.duration_s ? raceRun.duration_s / raceRun.distance_km : null, units)} on ${formatDay(raceRun.date, LONG_DATE)}`, large: true })
     : stat({ label: 'Race day', value: days > 0 ? days : days === 0 ? 'Today' : 'Passed', unit: days > 0 ? (days === 1 ? 'day to go' : 'days to go') : null, note: formatDay(race.race_date, LONG_DATE), large: true });
   return panel({ title: race.name, class: 'col-5 race-card', actions: [{ label: 'Edit race', icon: 'edit', onClick: () => openRaceForm(repo, race, { hasPlan: sessions.length > 0 }) }] },
     lead,

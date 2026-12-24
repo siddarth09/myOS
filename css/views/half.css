@@ -58,3 +58,5 @@
 
 /* The week can be much taller or shorter than the race card, so the chart stands under the card beside it. */
 @media (min-width: 900px) { .half-week { grid-row: span 2; align-self: start; } }
+
+.trend + .trend { margin-top: var(--s5); }

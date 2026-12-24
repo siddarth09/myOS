@@ -207,6 +207,7 @@ try {
     await shot(page, 'settings-hevy-360');
     await page.go('fitness');
     await page.locator('.row', { hasText: 'Push day' }).first().getByText('Hevy', { exact: true }).waitFor();
+    await page.getByRole('button', { name: /exercises?, \d+ sets? in Push day/ }).first().click();
     await page.getByText('Plank: 1:00, 0:45').first().waitFor();
     await shot(page, 'fitness-hevy-360');
     const [body] = await inDb('body_metrics', user);
@@ -269,7 +270,7 @@ try {
     await page.block('google_health').getByText(/Last synced/).waitFor({ timeout: 40000 });
     let rows = await inDb('workouts', user);
     const kinds = (list) => list.filter((r) => r.source === 'google_health' && r.kind !== 'mobility').map((r) => `${r.date} ${r.kind}`).sort();
-    assert.deepEqual(kinds(rows), [`${day(-40)} hike`, `${day(-6)} gym`, `${day(-3)} gym`].sort(), 'no short walk, no second run');
+    assert.deepEqual(kinds(rows), [`${day(-40)} hike`, `${day(-6)} gym`, `${day(-5)} walk`, `${day(-3)} gym`].sort(), 'every walk, no second run');
     assert.equal(rows.filter((r) => r.kind === 'mobility').length, 30, 'more than one page');
 
     // Hevy arrives second: its version replaces the Google copy.
@@ -277,7 +278,7 @@ try {
     await page.getByRole('button', { name: 'Sync health data' }).click();
     await page.block('hevy').getByText(/Last synced/).waitFor({ timeout: 40000 });
     rows = await inDb('workouts', user);
-    assert.deepEqual(kinds(rows), [`${day(-40)} hike`, `${day(-6)} gym`].sort());
+    assert.deepEqual(kinds(rows), [`${day(-40)} hike`, `${day(-6)} gym`, `${day(-5)} walk`].sort());
     assert.equal(rows.filter((r) => r.date === day(-3)).length, 1);
     // And first: the Google copy of a new Hevy workout never appears.
     w.workouts.unshift(gym(-1));
@@ -336,6 +337,136 @@ try {
     assert.deepEqual([rows.filter((r) => r.source === 'google_health').length, rows.filter((r) => r.source === 'hevy').length, rows.filter((r) => !r.source).length], [0, 2, 1]);
     assert.equal((await inDb('step_logs', user)).length, 0);
     await page.block('google_health').getByText('Not connected').waitFor();
+  });
+
+  await check('an account connected before: everything new once, and training pages that use it', async ({ user, start }) => {
+    const rolled = (n, key, value) => ({ civilStartTime: { date: civil(n), time: {} }, [key]: value });
+    const daily = (n, key, value) => ({ [key]: { date: civil(n), ...value } });
+    const last = Array.from({ length: 24 }, (_, i) => -i);
+    const measured = (km, bpm, climb = 0) => ({ metricsSummary: { distanceMillimeters: km * 1e6, averageHeartRateBeatsPerMinute: String(bpm), caloriesKcal: km * 62, elevationGainMillimeters: climb * 1000 } });
+    const staged = (n) => { const point = night(`n${n}`, n); point.sleep.summary.stagesSummary = [['DEEP', 70 + n], ['REM', 95], ['LIGHT', 242]].map(([type, minutes]) => ({ type, minutes: String(minutes) })); return point; };
+    const w = mock.add({
+      exercise: [
+        exercise('run', -1, '15:00', '15:33', { exerciseType: 'TREADMILL', displayName: 'Treadmill run', ...measured(5.2, 151) }),
+        exercise('twice', -8, '15:00', '15:40', { exerciseType: 'RUNNING', displayName: 'Run', ...measured(6.1, 149) }),
+        exercise('hike', -2, '13:00', '16:10', { exerciseType: 'HIKING', displayName: 'Hike', ...measured(11, 118, 540) }),
+        exercise('stairs', -9, '15:00', '15:35', { exerciseType: 'STAIRCLIMBER', displayName: 'Stairclimber', ...measured(0, 139) }),
+        ...[-3, -4, -10, -17].map((n) => exercise(`walk${n}`, n, '15:00', '15:18', { exerciseType: 'WALKING', displayName: 'Walk', ...measured(1.39, 101, 6) })),
+        exercise('nothing', -3, '17:00', '17:03', { exerciseType: 'WALKING', displayName: 'Walk', ...measured(0.2, 90) }),
+      ],
+      sleep: last.map(staged), refuse: ['altitude'],
+      heart: [{ startTime: new Date(at(-1, '15:10')).toISOString(), endTime: new Date(at(-1, '15:15')).toISOString(), heartRate: { beatsPerMinuteMin: 120, beatsPerMinuteAvg: 155, beatsPerMinuteMax: 172 } }],
+      rates: last.map((n) => daily(n, 'dailyRestingHeartRate', { beatsPerMinute: String(54 + (n % 3 === 0 ? 1 : 0) + (n === 0 ? 6 : 0)) })),
+      signals: {
+        distance: last.map((n) => rolled(n, 'distance', { millimetersSum: String(6100000 - n * 1000) })), floors: last.map((n) => rolled(n, 'floors', { countSum: '11' })),
+        altitude: last.map((n) => rolled(n, 'altitude', { gainMillimetersSum: '34000' })), 'total-calories': last.map((n) => rolled(n, 'totalCalories', { kcalSum: 2410.2 })),
+        'daily-vo2-max': last.filter((n) => n % 4 === 0).map((n) => daily(n, 'dailyVo2Max', { vo2Max: 43 + n / 20 })),
+        'daily-heart-rate-variability': last.map((n) => daily(n, 'dailyHeartRateVariability', { averageHeartRateVariabilityMilliseconds: 48 + (n % 4) })),
+        'daily-oxygen-saturation': last.map((n) => daily(n, 'dailyOxygenSaturation', { averagePercentage: 96.2, lowerBoundPercentage: 93.1 })),
+        'daily-respiratory-rate': last.map((n) => daily(n, 'dailyRespiratoryRate', { breathsPerMinute: 14.6 + (n % 2) / 5 })),
+      },
+    });
+    assert.match(await grant(user, w), /google_connected$/);
+    await syncAll(user, w);
+
+    const find = async (id) => (await inDb('workouts', user, `&external_id=eq.${id}`))[0];
+    const page = await start(DESK);
+    await until('the rows are on the device', async () => (await page.repo('list', 'workouts')).length === 8);
+    await page.repo('save', 'workouts', { id: (await find('walk-10')).id, notes: 'With a friend', kind: 'hike' });
+    await page.repo('remove', 'workouts', (await find('walk-17')).id);
+    await until('his changes are on the server', async () => (await find('walk-10')).notes === 'With a friend' && (await find('walk-17')).deleted_at);
+    // Turn the account back into what the first version left behind: a finished cursor and none of the new values.
+    const mine = `user_id=eq.${user.id}`;
+    const patch = (table, filter, values) => admin(`/rest/v1/${table}?${mine}${filter}`, { method: 'PATCH', body: JSON.stringify(values) });
+    const [{ cursor: { links, filled, stamps, upTo, queue, queuedOn } }] = await inDb('health_connections', user, '');
+    await patch('health_connections', '&provider=eq.google_health', { cursor: { links, filled, stamps, upTo, queue, queuedOn } });
+    await patch('workouts', '', { activity: null, distance_km: null, avg_hr: null, max_hr: null, kcal: null, elevation_m: null });
+    await patch('workouts', '&kind=eq.walk', { kind: 'other' });
+    await admin(`/rest/v1/health_days?${mine}`, { method: 'DELETE' });
+    const before = await find('walk-10');
+    assert.ok((await syncAll(user, w)).changed);
+    const rows = await inDb('workouts', user);
+    assert.equal(rows.length, 7, 'nothing twice, nothing back, nothing under five minutes');
+    const run = await find('run');
+    assert.deepEqual([run.activity, run.distance_km, run.avg_hr, run.max_hr], ['TREADMILL', 5.2, 151, 172]);
+    assert.deepEqual([(await find('walk-3')).kind, (await find('walk-3')).distance_km], ['walk', 1.39]);
+    const kept = await find('walk-10');
+    assert.deepEqual([kept.notes, kept.kind, kept.distance_km, Date.parse(kept.edited_at)], ['With a friend', 'hike', 1.39, Date.parse(before.edited_at)]);
+    assert.ok((await find('walk-17')).deleted_at);
+    let days = await inDb('health_days', user, '&order=date.desc');
+    assert.equal(days.length, 24);
+    assert.deepEqual([days[1].floors, days[1].elevation_m, days[1].total_kcal, days[1].sleep_deep_min, days[1].spo2_pct], [11, null, 2410, 69, 96.2], 'the refused type is the only blank');
+    w.refuse = [];
+    await syncAll(user, w);
+    days = await inDb('health_days', user, '&order=date.desc');
+    assert.deepEqual([days[1].elevation_m, days.at(-1).elevation_m], [34, 34], 'and it catches up on every day');
+    assert.equal((await syncAll(user, w)).changed, false);
+
+    // The goals stay sealed whatever a watch recorded.
+    await page.evaluate(async () => (await import('./js/db/sync.js')).syncNow());
+    await until('the daily signals are on the device', async () => (await page.repo('list', 'health_days')).length === 24);
+    await page.go('half');
+    await page.locator('.view[data-view="half"]').getByText(/offer/i).first().waitFor();
+    assert.equal(await page.getByText('Treadmill').count() + await page.getByRole('heading', { name: 'Walks' }).count(), 0);
+
+    await page.go('settings');
+    await page.getByLabel('Unlock everything without an offer').check();
+    await page.getByText('Goals are open and training plans start today.').waitFor();
+    await until('the unlock and the plans are on the server', async () => (await inDb('settings', user))[0].manual_unlock && await page.evaluate(async () => (await (await import('./js/db/local.js')).getDb().outbox.count()) === 0));
+    const [[race], [trek]] = [await inDb('races', user), await inDb('treks', user)];
+    const replacePlan = async (table, list) => {
+      await page.repo('removeMany', table, (await page.repo('list', table)).map((x) => x.id));
+      await page.repo('saveMany', table, list.map((row) => ({ week_no: 1, description: 'Easy.', ...row })));
+    };
+    await replacePlan('run_plan_sessions', [[-8, 6], [-1, 5], [0, 8]].map(([n, km]) => ({ race_id: race.id, date: day(n), kind: 'easy', target_km: km })));
+    await replacePlan('trek_plan_sessions', [[-9, 'stairs', 30], [-2, 'weighted_hike', 180], [0, 'cardio_base', 45]].map(([n, kind, minutes]) => ({ trek_id: trek.id, date: day(n), kind, target: { minutes, pack_kg: kind === 'cardio_base' ? 0 : 6 } })));
+    // The same run typed in by hand counts once.
+    await page.repo('save', 'runs', { date: day(-8), distance_km: 6, duration_s: 2400, kind: 'easy' });
+    await page.go('half');
+    const runs = page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Runs', exact: true }) });
+    await runs.getByText('average 151 bpm, highest 172 bpm').waitFor();
+    assert.equal(await runs.locator('.row').count(), 2, 'one row per run');
+    await page.getByRole('heading', { name: 'Walks' }).waitFor();
+    await page.getByRole('heading', { name: 'Endurance trend' }).waitFor();
+    await shot(page, 'half-1440');
+    await page.go('ebc');
+    await page.getByRole('heading', { name: 'Time on feet' }).waitFor();
+    await page.locator('.row', { hasText: 'Hike,' }).getByText(/3 h 10 min, 11 km/).waitFor();
+    while (!await page.getByText(/^Recorded: 3 h 10 min/).count()) await page.getByRole('button', { name: 'Previous week' }).click();
+    const session = page.locator('.plan-row', { hasText: 'Weighted hike' });
+    await session.getByText('Done').waitFor();
+    await shot(page, 'ebc-1440');
+    await session.getByRole('button', { name: 'Add details' }).click();
+    assert.equal(await page.getByRole('spinbutton', { name: 'Time' }).inputValue(), '190');
+    await page.getByLabel('Pack weight').fill('7');
+    await page.locator('dialog[open]').getByRole('button', { name: 'Save session' }).click();
+    await session.getByText('Did 3 h 10 min, 7 kg pack').waitFor();
+    assert.equal((await inDb('runs', user)).length <= 1, true, 'an import never writes a run');
+
+    const recovery = () => page.evaluate(async () => {
+      const [{ recoveryPanel }, { repo }] = await Promise.all([import('./js/ui/views/fitness-recovery.js'), import('./js/db/repo.js')]);
+      const [d, sleep, metrics] = await Promise.all(['health_days', 'sleep_logs', 'body_metrics'].map((t) => repo.list(t)));
+      document.querySelector('.view:not([hidden])').replaceChildren(recoveryPanel({ days: d, sleep, metrics, today: repo.today() }), recoveryPanel({ days: [], sleep: [], metrics: [], today: repo.today() }));
+    });
+    await page.go('fitness');
+    await recovery();
+    await page.locator('.recovery-row', { hasText: 'Resting heart rate' }).getByText(/Above your usual/).waitFor();
+    await shot(page, 'recovery-1440');
+    await page.setViewportSize(PHONE.viewport);
+    const fits = async (name) => { assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} scrolls sideways`); await shot(page, `${name}-360`); };
+    await fits('recovery');
+    for (const route of ['half', 'ebc']) { await page.go(route); await wait(300); await fits(route); }
+  });
+
+  await check('the site may be updated before the database', async ({ user, start }) => {
+    let old = true;
+    const page = await start(PHONE, (p) => p.route('**/rest/v1/health_days*', (route) => (old
+      ? route.fulfill({ status: 404, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: '{"code":"PGRST205","message":"Could not find the table"}' }) : route.continue())));
+    await page.getByText('Synced', { exact: true }).waitFor();
+    await admin('/rest/v1/health_days', { method: 'POST', body: JSON.stringify({ user_id: user.id, date: day(-1), floors: 9 }) });
+    old = false;
+    await page.evaluate(async () => (await import('./js/db/sync.js')).syncNow());
+    await until('the new table arrives once it exists', async () => (await page.repo('list', 'health_days'))[0]?.floors === 9);
   });
 
   await check('Google: refused, late, repeated and ended connections', async ({ user, start }) => {

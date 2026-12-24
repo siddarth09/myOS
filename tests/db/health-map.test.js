@@ -50,8 +50,8 @@ test('Hevy measurements keep only what the app has', () => {
 test('Google exercise types', () => {
   const kinds = { STRENGTH_TRAINING: 'gym', HIIT: 'gym', RUNNING: 'run', TREADMILL: 'run', HIKING: 'hike', RUCKING: 'hike', YOGA_YIN: 'mobility', SWIMMING_POOL: 'other', SOME_NEW_TYPE: 'other', SHOWERING: null, MEDITATE: null };
   for (const [type, kind] of Object.entries(kinds)) assert.equal(exerciseKind(type, 45), kind, type);
-  assert.equal(exerciseKind('WALKING', 12), null, 'a short walk is in the step count');
-  assert.equal(exerciseKind('WALKING', 40), 'other');
+  assert.equal(exerciseKind('WALKING', 4), null, 'crossing a car park is in the step count');
+  assert.deepEqual([exerciseKind('WALKING', 5), exerciseKind('TREADMILL_WALK', 40)], ['walk', 'walk']);
 });
 
 test('a Google run: day where he was, active time, distance in the notes', () => {

@@ -1,6 +1,7 @@
 /** Fetches what changed on the server since the last pull, table by table. */
 import { emitChange } from './bus.js';
 import { client } from './remote.js';
+import { NEW_TABLES } from './tables.js';
 import { normaliseRow } from './schema.js';
 import { SyncStop, classifyError, stopFor } from './errors.js';
 import { afterFilter, nextCursor, pendingKeys, pullStart, rowKey, shouldApplyRemote } from './sync-core.js';
@@ -34,6 +35,7 @@ async function pullTable(ctx, table) {
     if (after) query = query.or(afterFilter(after));
     const { data, error, status } = await query.order('updated_at').order('id').limit(PAGE);
     if (ctx.stopped) throw new SyncStop('offline', 'Sync stopped.');
+    if (error && NEW_TABLES.includes(table) && ['PGRST205', '42P01'].includes(error.code)) return;
     if (error) throw stopFor(classifyError(error, status), { message: `Could not load ${table}: ${error.message}` }, status);
     if (!data.length) break;
     if (await applyRows(db, table, data)) emitChange([table]);

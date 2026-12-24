@@ -180,13 +180,16 @@ IDs are generated **on the client** (uuid v4) so offline-created rows keep their
 - `checklist_items` — `list` (`gear`|`permits_booking`|`altitude_prep`), `label`, `done` bool, `due_on`, `notes`, `sort`. Seeded with sensible gear, permit/booking, and altitude-prep items.
 
 ### 4.6 Fitness
-- `workouts` — `date`, `kind` (`gym`|`run`|`hike`|`mobility`|`other`), `duration_min`, `notes`.
+- `workouts` — `date`, `kind` (`gym`|`run`|`walk`|`hike`|`mobility`|`other`), `duration_min`, `notes`.
 - `workout_sets` — `workout_id`, `exercise`, `set_no`, `reps`, `weight_kg`, `rpe`.
 - `body_metrics` — `date`, `weight_kg`, `waist_cm`, `chest_cm`, `arm_cm`, `thigh_cm`, `resting_hr`.
 
 ### 4.6a Health sync
 - `workouts`, `sleep_logs` and `body_metrics` carry `source` (`hevy`|`google_health`, null when logged by hand) and `external_id`; `workouts` also `started_at`.
 - `step_logs` — `date` unique per user, `steps`, `source`.
+- `workouts` also carry what a watch measured: `activity` (the provider's type), `distance_km`, `avg_hr`, `max_hr`, `kcal`, `elevation_m`, `zone_min`. Null when logged by hand.
+- `health_days` — `date` unique per user, one row of daily signals from Google Health: distance, floors, climb, active minutes, calories, heart rate zones, HRV, blood oxygen, breathing rate, skin temperature, sleep stages, VO2 max, body fat.
+- Imported runs and hikes are matched to the training plans in `js/core/training-match.js`. The match is worked out on reading and never stored, so nothing passes the offer gate.
 - `health_connections` — keys and tokens per provider. Server only: no policy, no grant to the client, not in Dexie, never synced or exported.
 
 ### 4.7 Mind

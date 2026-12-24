@@ -1,10 +1,10 @@
 # Connect Hevy and Google Health
 
-Once connected, workouts, sleep, weight, resting heart rate and steps arrive by themselves. The app syncs when you open it or come back to it, at most once an hour, and when you press **Settings > Health connections > Sync health data**.
+Once connected, workouts, sleep, weight, resting heart rate, steps and the daily signals your watch records arrive by themselves. The app syncs when you open it or come back to it, at most once an hour, and when you press **Settings > Health connections > Sync health data**.
 
 ## Once, on the server
 
-The database needs the health migration and the project needs the `health-sync` function:
+The database needs the health migrations and the project needs the `health-sync` function. Update the database first, then the function, then the site:
 
 ```bash
 npx supabase@3.5.0 db push --remote
@@ -62,10 +62,23 @@ The chain is: app or watch > Health Connect > Google Health app > Google's cloud
 | --- | --- |
 | Hevy workout | Gym workout on Fitness, with sets, weights, reps and RPE. Timed and distance sets are listed in the notes |
 | Hevy body measurements | Weight, waist, chest, arm and thigh |
-| Google activity | Workout on Fitness: gym, run, hike, mobility or other |
+| Google activity | Workout on Fitness: gym, run, walk, hike, mobility or other, with distance, average and highest heart rate, calories, climb and zone minutes where recorded |
 | Google sleep | One night on Mind, against the day you woke up: hours asleep, not hours in bed. Naps are left out |
 | Google weight and resting heart rate | Body, one entry a day |
 | Google steps | Daily total on Fitness, merged across devices by Google |
+| Distance, floors, climb, active minutes, zone minutes, heart rate zones, calories | One row a day. Floors and climb show on Everest |
+| Sleep stages, heart rate variability, blood oxygen, breathing rate, skin temperature | Recovery, compared with your own last four weeks |
+| VO2 max | Recovery and Half marathon |
+| Body fat | Stored with the day |
+
+Not read: raw second-by-second samples, ECG, irregular rhythm alerts, glucose and reproductive health.
+
+## Training
+
+- **Half marathon.** An imported run counts towards weekly distance. It completes the planned run of the same day when it is at least 60% of the planned distance. The race needs 20 km. Walks are listed apart and never add to running distance.
+- **Everest.** Runs, walks, hikes and stairs add up to time on feet. A hike, or a walk of an hour or more, completes the planned hike of that day at 60% of its planned time. A stair machine does the same for stairs, any cardio for easy cardio, and a gym workout of half the planned time for strength. Press **Add details** to add your pack weight.
+- **Once only.** A run you also logged by hand counts once: same day, and distance within 15% or time within a quarter. Your entry is the one that stays.
+- While a goal is sealed, its page stays sealed. The activities wait on Fitness.
 
 ## Rules
 
@@ -73,11 +86,12 @@ The chain is: app or watch > Health Connect > Google Health app > Google's cloud
 - **Hevy before Google.** A Google activity that overlaps a Hevy workout by 10 minutes, or by half of the shorter one, is the same workout and only the Hevy one is kept.
 - **What you logged by hand counts.** An import is skipped when that day already has an entry of the same kind whose length is within 10 minutes or a quarter of it. An entry without a length matches too, except for the kind Other.
 - **Deleted in Hevy** means deleted here.
-- Walks under 30 minutes are not workouts. Their steps still count.
+- Walks under 5 minutes are not workouts. Their steps still count.
 
 ## Limits
 
-- Google runs are workouts of the kind Run. They do not enter the half marathon log or tick off plan sessions.
+- A run during a Hevy workout, such as a treadmill warm-up, is part of that workout and does not add running distance.
+- Heart rate variability, blood oxygen, breathing rate, skin temperature and VO2 max need a watch that measures them. Floors need a watch or phone with an air pressure sensor.
 - Imported sleep and workouts do not tick habits. Habits are ticked only by what you log in the app.
 - Nothing syncs while the app is closed.
 - Google Health has data only if a watch, phone or app put it there. A phone alone gives steps, not sleep or resting heart rate.

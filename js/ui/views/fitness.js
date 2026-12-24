@@ -10,6 +10,7 @@ import { byExercise, EPLEY_MAX_REPS, kg, personalRecords, setsText } from './fit
 import { KINDS, openWorkoutEditor } from './fitness-editor.js';
 import { bodyPanel } from './fitness-body.js';
 import { stepsPanel } from './fitness-steps.js';
+import { recoveryPanel } from './fitness-recovery.js';
 import { withSource } from './health-source.js';
 import { bodyMapPanel, disposeBodyMap } from './fitness-body-map.js';
 import { muscleLoad } from '../../core/muscles.js';
@@ -26,19 +27,19 @@ export async function render(root, { repo, navigate }) {
   async function load() {
     const gate = await repo.gateState();
     if (!isUnlocked(GOAL, gate)) return { sealed: true, gate };
-    const [workouts, sets, metrics, runs, steps, progress] = await Promise.all([
-      repo.list('workouts', { orderBy: 'date', desc: true }), repo.list('workout_sets'), repo.list('body_metrics', { orderBy: 'date', desc: true }), repo.list('runs'), repo.list('step_logs'), goalProgress(repo, GOAL),
+    const [workouts, sets, metrics, runs, steps, days, sleep, progress] = await Promise.all([
+      repo.list('workouts', { orderBy: 'date', desc: true }), repo.list('workout_sets'), repo.list('body_metrics', { orderBy: 'date', desc: true }), repo.list('runs'), repo.list('step_logs'), repo.list('health_days'), repo.list('sleep_logs'), goalProgress(repo, GOAL),
     ]);
-    return { gate, workouts, sets, metrics, runs, steps, progress, today: repo.today() };
+    return { gate, workouts, sets, metrics, runs, steps, days, sleep, progress, today: repo.today() };
   }
 
   const view = await live(root, repo, {
     styles: ['habits', 'fitness'], load, draw,
-    tables: ['workouts', 'workout_sets', 'body_metrics', 'runs', 'step_logs', 'meditation_sessions', 'offers', 'settings', 'goals'],
+    tables: ['workouts', 'workout_sets', 'body_metrics', 'runs', 'step_logs', 'health_days', 'sleep_logs', 'meditation_sessions', 'offers', 'settings', 'goals'],
   });
   return () => { view.stop(); disposeBodyMap(ui); };
 
-  function draw({ sealed, gate, workouts, sets, metrics, runs, steps, progress, today }) {
+  function draw({ sealed, gate, workouts, sets, metrics, runs, steps, days, sleep, progress, today }) {
     if (sealed) {
       const frame = document.createDocumentFragment();
       renderSealed(frame, GOAL, { goal: gate.goals.find((g) => g.key === GOAL), navigate });
@@ -62,6 +63,7 @@ export async function render(root, { repo, navigate }) {
       }),
       h('div', { class: 'grid-12' },
         h('div', { class: 'col-12' }, bodyMapPanel({ workouts, sets, today, ui, onLog: () => { edit(); } })),
+        h('div', { class: 'col-12' }, recoveryPanel({ days, sleep, metrics, today })),
         h('div', { class: 'col-7 stack stack--lg' }, workoutPanel(), recordPanel()),
         h('div', { class: 'col-5 stack stack--lg' }, weekPanel(), stepsPanel({ steps, today }), bodyPanel({ repo, metrics, today, ui, redraw: () => view.redraw() }))),
     ];

@@ -6,7 +6,7 @@
 import { deterministicId } from '../util/id.js';
 
 /** Bumped with every migration that changes a table. Stamped into JSON exports. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** Column defaults applied to new rows, and to explicit nulls in not-null columns. */
 export const DEFAULTS = {
@@ -38,11 +38,14 @@ export const DEFAULTS = {
 const INTEGER = new Set([
   'protein_target_g', 'water_target_ml', 'weekly_app_target', 'weekly_outreach_target', 'tier', 'rating', 'goal_time_s',
   'week_no', 'duration_s', 'effort', 'sort', 'set_no', 'reps', 'resting_hr', 'quality', 'mood', 'ml', 'target_per_day', 'count', 'steps', 'cold_after_days',
+  'avg_hr', 'max_hr', 'zone_min', 'floors', 'active_zone_min', 'light_min', 'moderate_min', 'vigorous_min', 'zone_light_min', 'zone_moderate_min', 'zone_vigorous_min',
+  'zone_peak_min', 'sleep_deep_min', 'sleep_rem_min', 'sleep_light_min', 'sleep_awake_min', 'sleep_in_bed_min',
 ]);
 const DECIMAL = new Set([
   'base_weekly_km', 'long_run_km', 'progress_pct', 'salary_amount', 'price', 'price_paid', 'target_km', 'target_pace_s_per_km',
   'distance_km', 'pace_s_per_km', 'budget_target', 'duration_min', 'weight_kg', 'rpe', 'waist_cm', 'chest_cm', 'arm_cm',
   'thigh_cm', 'minutes', 'hours', 'monthly_budget', 'monthly_cap', 'amount', 'target_amount', 'monthly_contribution', 'protein_g', 'kcal', 'score',
+  'elevation_m', 'active_kcal', 'total_kcal', 'hrv_ms', 'hrv_deep_ms', 'spo2_pct', 'spo2_low_pct', 'respiratory_rate', 'skin_temp_delta_c', 'vo2_max', 'run_vo2_max', 'body_fat_pct',
 ]);
 
 /** Columns Postgres computes. Kept locally for the UI, never sent. */
@@ -82,6 +85,7 @@ export function naturalId(userId, table, row) {
     habit_checks: () => row.habit_id && row.date && `${row.habit_id}:${row.date}`,
     daily_scores: () => row.date,
     step_logs: () => row.date,
+    health_days: () => row.date,
     weekly_reviews: () => row.week_start,
   }[table]?.();
   return key ? deterministicId(userId, table, key) : null;

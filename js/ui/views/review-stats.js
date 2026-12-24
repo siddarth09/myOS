@@ -1,5 +1,6 @@
 /** What a week looked like, from the logs. No DOM. */
 import { isUnlocked } from '../../core/gate.js';
+import { allRuns } from '../../core/training-match.js';
 import { addDays, endOfWeek, isSunday, rangeDays, startOfWeek } from '../../util/dates.js';
 import { accountStart, habitDone, habitsOn, sessionDone } from '../day-score.js';
 
@@ -67,7 +68,7 @@ export async function weekStats(repo, week, state) {
     training: isUnlocked('half_marathon', state) || isUnlocked('ebc', state) || isUnlocked('fitness_mind', state) ? {
       planned: planned.length,
       done: planned.filter(([plan, s]) => sessionDone(plan, s, { runs: on(runs, s.date), workouts: on(workouts, s.date) })).length,
-      km: add(runs, 'distance_km'), workouts: workouts.length,
+      km: add(allRuns({ runs, workouts }), 'distance_km'), workouts: workouts.length,
     } : null,
     mind: isUnlocked('fitness_mind', state) ? {
       minutes: add(meditations, 'minutes'), days: days(meditations), sleep: sleep.length ? add(sleep, 'hours') / sleep.length : null,

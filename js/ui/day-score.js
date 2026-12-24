@@ -1,5 +1,6 @@
 /** Builds the input for core/score.js from stored rows, and keeps daily_scores up to date. */
 import { dailyScore } from '../core/score.js';
+import { allRuns, matchRuns, matchTrek } from '../core/training-match.js';
 import { isHabitScheduled } from '../core/streaks.js';
 import { addDays, diffDays, endOfWeek, rangeDays, startOfWeek, today as dayIn } from '../util/dates.js';
 
@@ -63,18 +64,23 @@ export function habitTally(habits, checks, iso, state) {
   return { scheduled: due.length, done: due.filter((x) => habitDone(x, byHabit.get(x.id))).length };
 }
 
+/** An imported walk shorter than this is not a training session. */
+const MIN_CROSS_MIN = 20;
+
 /**
- * Has a planned session been done? By its own completion mark, or by a matching log on that day.
+ * Has a planned session been done? By its own completion mark, by a matching log on that day, or by an imported
+ * activity long enough for it (core/training-match.js).
  * @param {'half'|'ebc'} plan
  */
 export function sessionDone(plan, session, { runs, workouts }) {
   if (session.completed || session.completed_run_id) return true;
   if (runs.some((r) => r.plan_session_id === session.id)) return true;
-  const kinds = workouts.map((w) => w.kind);
-  if (session.kind === 'cross') return kinds.some((k) => k !== 'gym') || runs.length > 0;
-  if (plan === 'half') return runs.length > 0 || kinds.includes('run');
+  if (session.kind === 'cross') return workouts.some((w) => w.kind !== 'gym' && (!w.source || w.duration_min >= MIN_CROSS_MIN)) || runs.length > 0;
+  const kinds = workouts.filter((w) => !w.source).map((w) => w.kind);
+  if (plan === 'half') return runs.length > 0 || kinds.includes('run') || matchRuns([session], allRuns({ runs, workouts })).size > 0;
+  if (matchTrek([session], workouts).size) return true;
   if (session.kind === 'strength') return kinds.includes('gym');
-  if (session.kind === 'cardio_base') return runs.length > 0 || kinds.some((k) => ['run', 'hike', 'other'].includes(k));
+  if (session.kind === 'cardio_base') return runs.length > 0 || kinds.some((k) => ['run', 'walk', 'hike', 'other'].includes(k));
   return kinds.includes('hike');
 }
 

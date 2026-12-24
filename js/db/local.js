@@ -19,6 +19,7 @@ const INDEXES = {
   journal_entries: 'date',
   sleep_logs: 'date',
   step_logs: 'date',
+  health_days: 'date',
   transactions: 'date',
   savings_contributions: 'date, savings_goal_id',
   meals: 'date',
@@ -40,13 +41,14 @@ export async function openDb(userId) {
   const db = new Dexie(`athlete-os-${userId}`);
   // A schema change adds the next db.version() below; never edit a released version.
   db.version(1).stores({
-    ...Object.fromEntries(TABLES.filter((table) => table !== 'step_logs').map((table) => [table, INDEXES[table] ? `id, ${INDEXES[table]}` : 'id'])),
+    ...Object.fromEntries(TABLES.filter((table) => !['step_logs', 'health_days'].includes(table)).map((table) => [table, INDEXES[table] ? `id, ${INDEXES[table]}` : 'id'])),
     // One entry per write: { seq, table, id, op, row, isNew, needsGate, omit, status, error, queued_at } or { op: 'rpc', rpc, touches, undo }.
     outbox: '++seq, [table+id], status',
     blobs: 'path, status',
     meta: 'key',
   });
   db.version(2).stores({ step_logs: 'id, date' });
+  db.version(3).stores({ health_days: 'id, date' });
   current = { userId, db };
   await db.open();
   return db;

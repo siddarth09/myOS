@@ -182,12 +182,13 @@ test('Google import: each stretch is saved, ungranted data is not asked for', as
   const db = fakeDb();
   const asked = [];
   const client = Object.fromEntries(['exercise', 'sleep', 'weight', 'restingHeartRate', 'steps'].map((name) => [name, async (from) => { asked.push(`${name} ${from}`); return []; }]));
+  for (const name of ['rollUp', 'daily']) client[name] = async (type) => { asked.push(type); return []; };
   let cursor = {};
   let clock = 0;
   const run = (deadline) => syncGoogle({ db, client, cursor, settings: NY, scope: `${SCOPES.activity} ${SCOPES.body}`, today: '2026-12-24', hevyConnected: false, deadline, save: async (c) => { cursor = c; }, now: () => ++clock });
   assert.equal((await run(2)).more, true);
   assert.equal(cursor.queue.length, 5);
-  assert.equal(cursor.upTo, undefined);
+  assert.equal(cursor.upTo, null);
   assert.equal((await run(Infinity)).more, false);
   assert.deepEqual([cursor.queue.length, cursor.upTo], [0, '2026-12-24']);
   assert.equal(asked.filter((a) => a.startsWith('exercise')).length, 7);

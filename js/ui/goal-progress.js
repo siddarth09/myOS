@@ -2,6 +2,7 @@
 import {
   bikeProgress, careerProgress, ebcProgress, fitnessMindProgress, halfProgress, lifeAdminProgress,
 } from '../core/progress.js';
+import { allRuns, withRecordedRuns, withRecordedTrek } from '../core/training-match.js';
 import { addDays, rangeDays } from '../util/dates.js';
 import { accountStart, habitTally } from './day-score.js';
 import { savedAmount } from './savings.js';
@@ -18,14 +19,16 @@ const LOADERS = {
     return bikeProgress({ bikes, savedAmount: saved, targetAmount: target, purchased: purchases.length > 0 });
   },
   async half_marathon(repo, state, todayIso) {
-    const [sessions, runs] = await Promise.all([repo.list('run_plan_sessions'), repo.list('runs')]);
+    const [planned, logged, workouts] = await Promise.all([repo.list('run_plan_sessions'), repo.list('runs'), repo.list('workouts')]);
+    const runs = allRuns({ runs: logged, workouts });
+    const sessions = withRecordedRuns(planned, runs);
     const raceDone = sessions.some((s) => s.kind === 'race' && s.completed_run_id) || runs.some((r) => r.kind === 'race' && r.distance_km >= 21);
     return halfProgress({ sessions, todayIso, raceDone });
   },
   async ebc(repo) {
-    const [sessions, checklist, { saved, target }] = await Promise.all([
-      repo.list('trek_plan_sessions'), repo.list('checklist_items'), savedAmount(repo, 'ebc')]);
-    return ebcProgress({ sessions, checklist, savedAmount: saved, targetAmount: target });
+    const [planned, workouts, checklist, { saved, target }] = await Promise.all([
+      repo.list('trek_plan_sessions'), repo.list('workouts'), repo.list('checklist_items'), savedAmount(repo, 'ebc')]);
+    return ebcProgress({ sessions: withRecordedTrek(planned, workouts), checklist, savedAmount: saved, targetAmount: target });
   },
   async fitness_mind(repo, state, todayIso) {
     const range = { from: windowFrom(todayIso), to: todayIso };

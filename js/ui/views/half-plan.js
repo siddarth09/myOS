@@ -3,6 +3,7 @@ import { h } from '../dom.js';
 import { badge, barChart, button, dataRow, icon, panel } from '../components/index.js';
 import { addDays, addMonths, endOfMonth, endOfWeek, formatDay, formatRange, rangeDays, startOfMonth, startOfWeek } from '../../util/dates.js';
 import { formatDistance, formatPace, kmToMi } from '../../util/format.js';
+import { effortText } from './half-watch.js';
 import { RUN_KINDS, openRunForm } from './half-run-form.js';
 
 export const KIND_LABEL = { ...RUN_KINDS, rest: 'Rest', cross: 'Cross-training' };
@@ -34,7 +35,9 @@ function sessionRow(repo, s, { runs, units, todayIso }) {
     badge: text && badge(text, kind),
     meta: [
       !/^Rest day\./.test(s.description ?? '') && h('span', { class: 'plan-desc' }, s.description),
-      run && h('span', { class: 'plan-actual' }, `Ran ${formatDistance(run.distance_km, units)} at ${formatPace(run.duration_s / run.distance_km, units)}`),
+      run && h('span', { class: 'plan-actual' },
+        [`Ran ${formatDistance(run.distance_km, units)}${run.duration_s ? ` at ${formatPace(run.duration_s / run.distance_km, units)}` : ''}`, effortText(run)].filter(Boolean).join(', '),
+        run.imported && '. Recorded by Google Health.'),
     ],
     value: target(s, units) ? h('span', { class: 'plan-target' }, formatDistance(s.target_km, units),
       s.target_pace_s_per_km && h('span', { class: 'plan-pace' }, formatPace(s.target_pace_s_per_km, units))) : null,
@@ -42,7 +45,7 @@ function sessionRow(repo, s, { runs, units, todayIso }) {
   });
   row.classList.add('plan-row');
   if (state === 'rest') row.classList.add('plan-row--rest');
-  if (canLog || run) {
+  if (canLog || (run && !run.imported)) {
     row.append(h('span', { class: 'plan-row-action' }, button({
       label: run ? 'Edit run' : 'Log run', small: true, kind: state === 'today' ? 'primary' : 'ghost',
       onClick: () => openRunForm(repo, run ? { run } : { session: s }),
@@ -124,7 +127,8 @@ export function calendarPanel(repo, data, ui, redraw) {
   chosen && h('div', { class: 'plan-detail' },
     h('h3', null, formatDay(chosen, { weekday: 'long', month: 'long', day: 'numeric' })),
     h('div', { class: 'rows' }, session && sessionRow(repo, session, data), loose.map((r) => dataRow({
-      title: `${RUN_KINDS[r.kind] ?? 'Run'}, not linked to the plan`, meta: r.notes, value: formatDistance(r.distance_km, units), onEdit: () => openRunForm(repo, { run: r }),
+      title: `${RUN_KINDS[r.kind] ?? 'Run'}, not linked to the plan`, meta: r.imported ? 'Recorded by Google Health' : r.notes, value: formatDistance(r.distance_km, units),
+      onEdit: r.imported ? undefined : () => openRunForm(repo, { run: r }),
     }))),
     !session && !loose.length && h('p', { class: 'muted' }, 'Nothing planned or logged.'),
     !session && chosen <= todayIso && h('div', null, button({ label: 'Log run on this day', small: true, onClick: () => openRunForm(repo, { date: chosen }) }))));

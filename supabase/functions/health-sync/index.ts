@@ -1,4 +1,4 @@
-// health-sync: keeps workouts, sleep, weight, resting heart rate and steps up to date from Hevy and Google Health.
+// health-sync: keeps workouts, sleep, body measurements, steps and daily health signals up to date from Hevy and Google Health.
 //
 // POST { "action": ... } with the user's JWT:
 //   status                                          what is connected
@@ -240,7 +240,7 @@ async function removeImported(db: Db, provider: Provider) {
   const [filters, values] = [{ source: `eq.${provider}`, deleted_at: 'is.null', select: 'id' }, { deleted_at: new Date().toISOString() }];
   const workouts: Json[] = await db.patch('workouts', filters, values);
   for (const ids of chunks(workouts.map((w) => w.id), 100)) await db.patch('workout_sets', { workout_id: inList(ids), deleted_at: 'is.null', select: 'id' }, values);
-  for (const table of ['sleep_logs', 'body_metrics', 'step_logs']) await db.patch(table, filters, values);
+  for (const table of ['sleep_logs', 'body_metrics', 'step_logs', 'health_days']) await db.patch(table, filters, values);
 }
 
 const rest = () => restClient(env('SUPABASE_URL'), serviceKey());

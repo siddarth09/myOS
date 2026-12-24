@@ -5,7 +5,7 @@ import { uuid } from '../../util/id.js';
 import { dayInText } from './habits-kit.js';
 import { byExercise, exerciseKey, kg, lastSets, newRecords, personalRecords, setsText } from './fitness-stats.js';
 
-export const KINDS = { gym: 'Gym', run: 'Run', hike: 'Hike', mobility: 'Mobility', other: 'Other' };
+export const KINDS = { gym: 'Gym', run: 'Run', walk: 'Walk', hike: 'Hike', mobility: 'Mobility', other: 'Other' };
 
 const COLUMNS = [
   { key: 'weight_kg', label: 'kg', name: 'weight in kg', inputmode: 'decimal', min: 0, max: 1000, step: 'any' },

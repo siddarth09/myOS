@@ -2,12 +2,12 @@
 import { deterministicId, editStamp, ms } from './ids.js';
 
 const MAX_MINUTES = 1440;
-/** Shorter walks are left to the step count, so a walk to the shop is not one of the week's workouts. */
-export const MIN_WALK_MINUTES = 30;
+/** A watch also records crossing a car park. A walk under this is left to the step count. */
+export const MIN_WALK_MINUTES = 5;
 
-const finite = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
-const within = (v, min, max) => { const n = finite(v); return n !== null && n >= min && n <= max ? n : null; };
-const round = (n, digits) => (n === null ? null : Math.round(n * 10 ** digits) / 10 ** digits);
+export const finite = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+export const within = (v, min, max) => { const n = finite(v); return n !== null && n >= min && n <= max ? n : null; };
+export const round = (n, digits) => (n === null ? null : Math.round(n * 10 ** digits) / 10 ** digits);
 const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 const formatters = new Map();
@@ -96,7 +96,7 @@ function bodyDay(date, all) {
 // Google Health
 
 const pad = (n) => String(n).padStart(2, '0');
-const isoDate = (d) => (d?.year && d.month && d.day ? `${d.year}-${pad(d.month)}-${pad(d.day)}` : null);
+export const isoDate = (d) => (d?.year && d.month && d.day ? `${d.year}-${pad(d.month)}-${pad(d.day)}` : null);
 
 /** The day on Sid's clock where he was: Google's own civil time, else its UTC offset, else his timezone setting. */
 function civilDate(civil, instant, offset, timezone) {
@@ -113,23 +113,23 @@ const GYM = words(`STRENGTH_TRAINING WEIGHTLIFTING WEIGHTS WEIGHT_MACHINES FREE_
 const RUN = words('RUNNING TREADMILL TRACK_RUN TRAIL_RUN INCLINE_RUN STROLLER_RUN ULTRA_RUNNING SKYRUNNING');
 const HIKE = words('HIKING BACKPACKING MOUNTAINEERING RUCKING SNOWSHOEING WALK_WITH_WEIGHTS INCLINE_WALK STAIRCLIMBER VIA_FERRATA');
 const MOBILITY = words('YOGA STRETCHING MOBILITY_TRAINING PILATES PILATES_REFORMER MAT_PILATES CLUB_PILATES FOAM_ROLLING TAI_CHI SOMATIC_MOVEMENT PHYSICAL_THERAPY COREPOWER_YOGA');
-const WALK = words('WALKING DOG_WALKING STROLLER_WALK TREADMILL_WALK POWER_WALKING');
+const WALK = words('WALKING DOG_WALKING STROLLER_WALK TREADMILL_WALK POWER_WALKING NORDIC_WALKING RACE_WALKING');
 /** Activities Google records that are not training. Meditation belongs to the Mind page. */
 const NOT_TRAINING = words(`BABY_CARRYING CHILDCARE CLEANING COOKING DRIVING GROCERY_SHOPPING HOUSEHOLD_CHORES LAUNDRY SHOWERING TRAIN_TRAVEL ESPORTS PAINTING
   CARPENTRY HOME_IMPROVEMENT MUSICAL_PERFORMANCE MEDITATE PRANAYAMA SAUNA STEAM_ROOM COLD_PLUNGE CONTRAST_THERAPY RACE_CAR_DRIVING MOTORCYCLE
   ELECTRIC_SCOOTER DARTS BILLIARDS FISHING`);
 
-/** @returns {'gym'|'run'|'hike'|'mobility'|'other'|null} null: not a workout */
+/** @returns {'gym'|'run'|'walk'|'hike'|'mobility'|'other'|null} null: not a workout */
 export function exerciseKind(type, minutes) {
   if (NOT_TRAINING.has(type)) return null;
-  if (WALK.has(type)) return minutes >= MIN_WALK_MINUTES ? 'other' : null;
+  if (WALK.has(type)) return minutes >= MIN_WALK_MINUTES ? 'walk' : null;
   if (GYM.has(type)) return 'gym';
   if (RUN.has(type)) return 'run';
   if (HIKE.has(type)) return 'hike';
   return MOBILITY.has(type) || type?.startsWith('YOGA_') ? 'mobility' : 'other';
 }
 
-const seconds = (duration) => finite(/^(\d+(?:\.\d+)?)s$/.exec(duration ?? '')?.[1]);
+export const seconds = (duration) => finite(/^(\d+(?:\.\d+)?)s$/.exec(duration ?? '')?.[1]);
 
 /** @returns {{ id: string, externalId: string, stamp: string, row: object }|null} null when it is not a workout */
 export function googleExercise(userId, point, { timezone, units = 'km', nowMs } = {}) {
@@ -143,16 +143,38 @@ export function googleExercise(userId, point, { timezone, units = 'km', nowMs } 
   const externalId = (point.dataPointName ?? point.name ?? '').split('/').pop() || `start:${startTime}`;
   const id = deterministicId(userId, 'workouts', 'google_health', externalId);
   const stamp = editStamp(x.updateTime ?? x.createTime ?? endTime, nowMs);
-  const km = finite(x.metricsSummary?.distanceMillimeters) / 1e6;
+  const m = x.metricsSummary ?? {};
+  const km = finite(m.distanceMillimeters) / 1e6;
   const distance = km >= 0.1 && (units === 'mi' ? `${round(km / 1.609344, 2)} mi` : `${round(km, 2)} km`);
   const notes = [[text(x.displayName, 200), distance].filter(Boolean).join(', '), text(x.notes, 2000)].filter(Boolean).join('\n');
   return {
-    id, externalId, stamp,
+    id, externalId, stamp, endsAt: ms(endTime) || ms(startTime) + minutes * 60000,
     row: {
       id, user_id: userId, date: civilDate(civilStartTime, startTime, startUtcOffset, timezone), kind, duration_min: minutes, notes: notes || null,
       source: 'google_health', external_id: externalId, started_at: new Date(startTime).toISOString(), edited_at: stamp, deleted_at: null,
+      activity: text(x.exerciseType, 60) || null, distance_km: km > 0 ? round(within(km, 0, 1000), 3) : null, avg_hr: round(within(m.averageHeartRateBeatsPerMinute, 25, 250), 0),
+      kcal: round(within(m.caloriesKcal, 1, 20000), 0), elevation_m: round(within(finite(m.elevationGainMillimeters) === null ? null : m.elevationGainMillimeters / 1000, 0, 20000), 0),
+      zone_min: round(within(m.activeZoneMinutes, 0, 2 * MAX_MINUTES), 0),
     },
   };
+}
+
+/** The length of one heart rate window: short enough to sit inside a walk, long enough for one request per two weeks. */
+export const RATE_WINDOW_S = 300;
+
+/**
+ * An activity's record has an average heart rate but no maximum, so that comes from the heart rate roll-up around it.
+ * A window counts when at least half of it lies inside the activity. Without windows the column is left out, not emptied.
+ * @param {object[]|null} windows
+ */
+export function addMaxRates(candidates, windows) {
+  if (!windows) return;
+  const spans = windows.map((w) => ({ start: ms(w.startTime), end: ms(w.endTime), max: within(w.heartRate?.beatsPerMinuteMax, 25, 250) })).filter((w) => w.max !== null && w.end > w.start);
+  for (const { row, endsAt } of candidates) {
+    const [from, to] = [ms(row.started_at), endsAt];
+    const inside = spans.filter((w) => Math.min(w.end, to) - Math.max(w.start, from) >= (w.end - w.start) / 2);
+    row.max_hr = inside.length ? round(Math.max(...inside.map((w) => w.max)), 0) : null;
+  }
 }
 
 const ASLEEP = new Set(['ASLEEP', 'LIGHT', 'DEEP', 'REM']);
@@ -167,19 +189,38 @@ export function hoursAsleep(sleep) {
   return hours > 0 && hours <= 24 ? round(hours, 2) : null;
 }
 
-/** The main sleep of each wake date. Naps never count, not even on a day with nothing else. @returns {{ date: string, hours: number }[]} */
-export function nights(points, { timezone } = {}) {
+/** The main sleep of each wake date. Naps never count, not even on a day with nothing else. */
+function mainSleeps(points, { timezone } = {}) {
   const best = new Map();
   for (const { sleep } of points) {
     const { endTime, endUtcOffset, civilEndTime } = sleep?.interval ?? {};
     if (!Number.isFinite(Date.parse(endTime ?? '')) || sleep.metadata?.nap) continue;
     const hours = hoursAsleep(sleep);
     if (hours === null) continue;
-    const night = { date: civilDate(civilEndTime, endTime, endUtcOffset, timezone), hours, main: Boolean(sleep.metadata?.mainSleep) };
+    const night = { date: civilDate(civilEndTime, endTime, endUtcOffset, timezone), hours, sleep, main: Boolean(sleep.metadata?.mainSleep) };
     const known = best.get(night.date);
     if (!known || (night.main !== known.main ? night.main : night.hours > known.hours)) best.set(night.date, night);
   }
-  return [...best.values()].map(({ date, hours }) => ({ date, hours })).sort((a, b) => (a.date < b.date ? -1 : 1));
+  return [...best.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+/** @returns {{ date: string, hours: number }[]} */
+export const nights = (points, settings) => mainSleeps(points, settings).map(({ date, hours }) => ({ date, hours }));
+
+/** Minutes of each stage of the main sleep, for nights whose stages were recorded. @returns {{ date: string, values: object }[]} */
+export function sleepStages(points, settings) {
+  return mainSleeps(points, settings).flatMap(({ date, sleep }) => {
+    const minutes = (type) => {
+      const known = finite(sleep.summary?.stagesSummary?.find((s) => s.type === type)?.minutes);
+      const parts = (sleep.stages ?? []).filter((s) => s.type === type);
+      return known ?? (parts.length ? Math.round(parts.reduce((sum, s) => sum + (ms(s.endTime) - ms(s.startTime)) / 60000, 0)) : null);
+    };
+    const [deep, rem, light] = ['DEEP', 'REM', 'LIGHT'].map(minutes);
+    if (deep === null && rem === null && light === null) return [];
+    const inBed = finite(sleep.summary?.minutesInSleepPeriod) ?? Math.round((ms(sleep.interval.endTime) - ms(sleep.interval.startTime)) / 60000);
+    const all = { sleep_deep_min: deep, sleep_rem_min: rem, sleep_light_min: light, sleep_awake_min: finite(sleep.summary?.minutesAwake) ?? minutes('AWAKE'), sleep_in_bed_min: inBed };
+    return [bodyDay(date, Object.fromEntries(Object.entries(all).map(([c, v]) => [c, within(v, 0, MAX_MINUTES)])))].filter(Boolean);
+  });
 }
 
 /** The last weigh-in of each day and its resting heart rate, as one entry per day. @returns {{ date: string, values: object }[]} */
