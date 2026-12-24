@@ -36,7 +36,7 @@ const goals = [
   { key: 'career', title: 'Land a humanoid robotics role', description: 'Full-time role at a humanoid robotics company. First choice: Humanoid.', target_date: null },
   { key: 'bike', title: 'Buy my first bike', description: 'Research, shortlist, and buy it with the first salary.', target_date: null },
   { key: 'half_marathon', title: 'Finish the BAA Half Marathon', description: 'Train for and finish the race in November 2027.', target_date: RACE_DATE },
-  { key: 'ebc', title: 'Trek to Everest Base Camp', description: 'Complete the trek by the end of 2027.', target_date: '2027-11-30' },
+  { key: 'ebc', title: 'Trek to Everest Base Camp', description: 'Complete the trek by the end of 2027.', target_date: '2027-12-31' },
   { key: 'fitness_mind', title: 'Stronger body, steadier mind', description: 'Train three times a week and meditate every day.', target_date: '2027-12-31' },
   { key: 'life_admin', title: 'Run life well', description: 'Keep expenses, diet, and daily habits on track.', target_date: '2027-12-31' },
 ];
@@ -59,7 +59,7 @@ const companies = [
 const races = [{ key: 'half', name: 'BAA Half Marathon', race_date: RACE_DATE, goal_time_s: null, kind: 'half', notes: null }];
 
 const treks = [{
-  key: 'ebc', name: 'Everest Base Camp', window_start: '2027-10-01', window_end: '2027-11-30', planned_start: '2027-10-15',
+  key: 'ebc', name: 'Everest Base Camp', window_start: '2027-12-01', window_end: '2027-12-31', planned_start: '2027-12-04',
   budget_target: null, currency: 'USD', notes: null,
 }];
 

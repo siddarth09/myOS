@@ -27,3 +27,5 @@ Append-only log. Newest at the bottom.
 - **Today counts down to the trek's start**, as the Everest page does, not to the end of the trek window.
 - **`OWNER_EMAIL` in `js/config.js`** fills in the sign-in page on every device, at Sid's request. It stays editable and does not restrict who can sign in; turning off new sign-ups does that.
 - **No sign-in on localhost with the local stack**, at Sid's request: the app signs in as `OWNER_EMAIL` with a local-only password. The hosted site keeps the emailed link, once per device, because its address is public and the data includes salary and journal entries.
+- **The trek is in December 2027** (Sid's decision): window Dec 1–31, start Dec 4. This replaces the October default and removes the overlap with the race.
+- **Humanoid's site is thehumanoid.ai.** humanoid.ai is a domain for sale, so CLAUDE.md was corrected.

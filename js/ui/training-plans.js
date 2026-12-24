@@ -11,8 +11,8 @@ import { deterministicId } from '../util/id.js';
 const LONG_RUNS = ['long', 'race'];
 const LONG_TREK = ['weighted_hike', 'back_to_back'];
 const NOT_TRAINING = ['rest', 'cross'];
-/** Days into the trek window to start when no start date is picked: Oct 15 for the default window. */
-const DEFAULT_START_OFFSET = 14;
+/** Days into the trek window to start when no start date is picked: Dec 4 for the default window. */
+const DEFAULT_START_OFFSET = 3;
 const KEPT_UP_SHARE = 0.5;
 
 /** Table, parent column, and what counts as "already done" for each plan. */

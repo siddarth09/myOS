@@ -21,7 +21,7 @@ export const DEFAULTS = {
   outreach: { replied: false },
   bikes: { currency: 'USD', pros: [], cons: [], shortlisted: false },
   races: { name: 'BAA Half Marathon', race_date: '2027-11-07', kind: 'half' },
-  treks: { name: 'Everest Base Camp', window_start: '2027-10-01', window_end: '2027-11-30', currency: 'USD' },
+  treks: { name: 'Everest Base Camp', window_start: '2027-12-01', window_end: '2027-12-31', currency: 'USD' },
   trek_plan_sessions: { completed: false },
   checklist_items: { done: false, sort: 0 },
   workouts: { kind: 'gym' },

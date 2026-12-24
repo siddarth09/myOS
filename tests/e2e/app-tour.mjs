@@ -401,10 +401,10 @@ try {
     await page.getByRole('checkbox', { name: /Trekking poles/ }).check();
     await until('checked', async () => (await page.repo('list', 'checklist_items')).some((c) => c.done));
     await page.press('Edit trek');
-    await page.fillIn({ planned_start: '2027-10-20' }, 'Save trek');
+    await page.fillIn({ planned_start: '2027-12-08' }, 'Save trek');
     await page.locator('dialog[open]').getByRole('button', { name: 'Regenerate sessions' }).click();
     await page.locator('dialog[open]').waitFor({ state: 'detached' });
-    await page.getByText('Wed, Oct 20, 2027').first().waitFor();
+    await page.getByText('Wed, Dec 8, 2027').first().waitFor();
 
     await page.go('bike');
     await page.press('Add bike');

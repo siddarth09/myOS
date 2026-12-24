@@ -18,10 +18,10 @@ The defining feature is the **Offer Gate**: every goal except Career stays seale
 ### The six goals (each is a module)
 | Key | Goal | Gated by offer? |
 |---|---|---|
-| `career` | Full-time role at a humanoid robotics company. First choice: Humanoid (humanoid.ai) | No — always active |
+| `career` | Full-time role at a humanoid robotics company. First choice: Humanoid (thehumanoid.ai) | No — always active |
 | `bike` | Research and buy first bike with first salary | Yes |
 | `half_marathon` | Finish the BAA Half Marathon, November 2027 (date editable) | Yes |
-| `ebc` | Complete Everest Base Camp trek by end of 2027 (default window Oct–Nov 2027) | Yes |
+| `ebc` | Complete Everest Base Camp trek by end of 2027 (default window December 2027, after the half marathon) | Yes |
 | `fitness_mind` | Get stronger physically and mentally, deepen meditation | Yes |
 | `life_admin` | Manage expenses, diet, and daily habits | Yes |
 
@@ -173,7 +173,7 @@ IDs are generated **on the client** (uuid v4) so offline-created rows keep their
 - `runs` — `date`, `distance_km`, `duration_s`, `pace_s_per_km` (generated column), `effort` 1–10, `kind`, `notes`, `plan_session_id`.
 
 ### 4.5 Everest Base Camp
-- `treks` — `name` default `Everest Base Camp`, `window_start` default 2027-10-01, `window_end` default 2027-11-30, `planned_start` date, `budget_target`, `currency`.
+- `treks` — `name` default `Everest Base Camp`, `window_start` default 2027-12-01, `window_end` default 2027-12-31, `planned_start` date, `budget_target`, `currency`.
 - `trek_plan_sessions` — `trek_id`, `date`, `week_no`, `kind` (`stairs`|`weighted_hike`|`cardio_base`|`strength`|`back_to_back`|`rest`), `target` jsonb (e.g. `{ "minutes": 60, "pack_kg": 8, "floors": 40 }`), `description`, `completed` bool, `actual` jsonb.
 - `checklist_items` — `list` (`gear`|`permits_booking`|`altitude_prep`), `label`, `done` bool, `due_on`, `notes`, `sort`. Seeded with sensible gear, permit/booking, and altitude-prep items.
 
@@ -271,7 +271,7 @@ Settings → "Unlock everything without an offer" toggles `settings.manual_unloc
 
 ### 6.2 Everest Base Camp — `plan-ebc.js`
 `generateEbcPlan({ trekStart, startDate })`
-- Count back from `trekStart` (default 2027-10-15 within the window). Phases: base (cardio 3x/week + strength 2x), build (add stairs with a pack, weighted hikes rising from 5 kg to 10–12 kg), peak (back-to-back long days on weekends, 4–6 h), taper (final 2 weeks).
+- Count back from `trekStart` (default 2027-12-04 within the window). Phases: base (cardio 3x/week + strength 2x), build (add stairs with a pack, weighted hikes rising from 5 kg to 10–12 kg), peak (back-to-back long days on weekends, 4–6 h), taper (final 2 weeks).
 - Boston-friendly sessions: stair climbs (stairwell or stadium stairs), Blue Hills / Middlesex Fells hikes reachable by transit, treadmill incline as fallback. No car assumed.
 - Coordinate with the half marathon: in weeks where both plans have a long session on the same day, shift the trek session to the other weekend day. Write a test for this.
 
