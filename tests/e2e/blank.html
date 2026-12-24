@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Data layer fixture</title>
+<script type="module">
+  import { repo } from '../../js/db/repo.js';
+  import * as sync from '../../js/db/sync.js';
+  import * as remote from '../../js/db/remote.js';
+  import { getDb } from '../../js/db/local.js';
+  const app = { repo, sync, remote, getDb, status: null, changes: 0 };
+  sync.onStatus((s) => { app.status = s; });
+  globalThis.app = app;
+</script>
+</html>

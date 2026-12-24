@@ -13,3 +13,8 @@ Append-only log. Newest at the bottom.
 - **`races.goal_time_s` and `bike_purchase.purchased_at_shop`** replace an interval column and a reserved word.
 - **`package.json` exists only to declare `"type": "module"`** and the test script. It has no dependencies.
 - **`docs/BRIEF.md` is missing.** The original brief was not supplied with CLAUDE.md, so it was not reconstructed. Paste it in when convenient.
+- **Training-plan session IDs are deterministic** per plan and day, so two devices generating the same plan produce one plan.
+- **Regenerating a plan** continues the original progression only when at least half of past sessions were done; otherwise it restarts from tomorrow.
+- **Any run logged on race day** completes the half marathon goal.
+- **Opening the gate leaves paused goals paused.** Sealing re-seals active and paused goals; done goals never change.
+- **Trek and race overlap** on the default dates (trek Oct 15, race Nov 7, 2027). The app warns; the dates are Sid's to choose.
