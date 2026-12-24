@@ -172,3 +172,24 @@ Gated views start with `if (!isUnlocked(key, state)) return renderSealed(root, k
 Routes: `#dashboard #career #bike #half #ebc #fitness #mind #money #diet #habits #review #settings #offer` plus hub pages `#train` and `#more` for the phone tab bar.
 
 CSS classes shared by views are documented at the top of `css/components.css`; a view needing its own styles adds `css/views/<name>.css` (linked in index.html).
+
+## 6. Helpers shared between views
+
+```js
+// ui/goal-progress.js (dashboard agent) — loads the rows and calls core/progress.js
+goalProgress(repo, goalKey) → Promise<0..100>       allGoalProgress(repo) → Promise<{ [key]: number }>
+// ui/day-score.js (dashboard agent)
+computeDayScore(repo, iso) → Promise<{ score, breakdown }>    // builds the input for core/score.js
+refreshDailyScore(repo, iso) → Promise<{ score, breakdown }>  // computes, and saves only when it changed
+// ui/training-plans.js (training agent)
+createTrainingPlans(repo, { startDate, only?: 'half'|'ebc', replaceFuture = false }) → Promise<{ half, ebc }>
+     // each: { created, skipped, mode }. Without replaceFuture, does nothing for a plan that already has sessions.
+     // With it, replaces only sessions after today that have no logged run / are not completed.
+planSummary(repo) → Promise<{ halfExists, ebcExists }>
+// ui/savings.js (money agent)
+savingsPanel(repo, key: 'bike'|'ebc') → Promise<Element>   // bar, projected date, set target, add contribution (respects the gate)
+savedAmount(repo, key) → Promise<{ saved, target, currency, goal }>
+// ui/applications.js (career agent)
+openApplicationForm(repo, application?)    nextCareerAction(repo, todayIso) → Promise<{ kind:'follow_up'|'target'|'clear', title, detail, application? }>
+```
+Import components from `ui/components/index.js`. Units: store km/kg/ml always; show distances through `format.js` using `settings.units`, and convert input back to km.
