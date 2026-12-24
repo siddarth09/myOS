@@ -61,7 +61,7 @@ export function classifyError(error, status) {
 /** A server error in words Sid can act on. */
 export function readableError(error) {
   const message = error?.message || 'The server refused this change.';
-  if (OLD_SCHEMA.includes(error?.code)) return `Your database is older than the app. Run "supabase db push", then sync again. (${message})`;
+  if (OLD_SCHEMA.includes(error?.code)) return `Your database is older than the app. Run "supabase db push --remote", then sync again. (${message})`;
   switch (error?.code) {
     case '23503': return 'It refers to something that is not on the server. Fix or retry the related item first.';
     case '23505': return 'The same entry already exists on the server.';

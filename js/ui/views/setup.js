@@ -12,7 +12,7 @@ export async function render(root) {
       h('li', null, 'Create a free project at ', h('a', { href: 'https://supabase.com/dashboard', target: '_blank', rel: 'noopener' }, 'supabase.com/dashboard'), '.'),
       h('li', null, 'Select Connect at the top of the project and copy the project URL and the publishable key.'),
       h('li', null, 'Paste them into ', code('PROJECT_URL'), ' and ', code('PROJECT_ANON_KEY'), ' in ', code('js/config.js'), '. Both are public by design. Never paste a secret key.'),
-      h('li', null, 'Run ', code('supabase link'), ' and ', code('supabase db push'), ' to create the tables.'),
+      h('li', null, 'Run ', code('supabase link'), ' and ', code('supabase db push --remote'), ' to create the tables.'),
       h('li', null, 'Push to GitHub and reload this page.')),
     h('p', { class: 'muted small' }, 'README.md has each step in full, including sign-in and the phone install.')));
 }

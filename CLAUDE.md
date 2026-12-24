@@ -409,7 +409,7 @@ Plain, active, specific. Buttons say what happens: "Log run", "Confirm offer", "
 
 ### Setup steps to document for Sid
 1. Create a Supabase project (free tier). Copy Project URL and anon key into `js/config.js`.
-2. Install Supabase CLI, `supabase link`, `supabase db push` to apply migrations.
+2. Install Supabase CLI, `supabase link`, `supabase db push --remote` to apply migrations.
 3. Auth → enable Email (magic link). Set Site URL and Redirect URL to the GitHub Pages URL (and `http://localhost:5173` for dev). After signing in once, **disable new signups**.
 4. Storage: migration creates the private `offer-letters` bucket and owner-only policies; verify in the dashboard.
 5. Optional AI extraction: `supabase secrets set ANTHROPIC_API_KEY=...`, then `supabase functions deploy extract-offer`.

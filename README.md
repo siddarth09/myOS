@@ -30,10 +30,10 @@ From the repo root:
 ```sh
 npx supabase@latest login
 npx supabase@latest link --project-ref <ref>
-npx supabase@latest db push
+npx supabase@latest db push --remote
 ```
 
-`link` asks for the database password. `db push` lists the migrations and asks before applying them.
+`link` asks for the database password. `db push --remote` lists the migrations and asks before applying them. Without `--remote`, current versions of the CLI change only the local database.
 
 Do not run `supabase config push`. `supabase/config.jsonc` is for local development and would overwrite your hosted sign-in settings with localhost ones.
 
@@ -43,8 +43,8 @@ In the dashboard:
 
 1. **Authentication → Sign In / Providers**: check that **Email** is on and **Allow new users to sign up** is on for now.
 2. **Authentication → URL Configuration**:
-   - **Site URL**: `https://<you>.github.io/athlete-os/`
-   - **Redirect URLs**: add `https://<you>.github.io/athlete-os/` and `http://localhost:5173/`
+   - **Site URL**: `https://<you>.github.io/myOS/`
+   - **Redirect URLs**: add `https://<you>.github.io/myOS/` and `http://localhost:5173/`
 
 Keep the trailing slashes. The link in the email only works for addresses on this list.
 
@@ -67,16 +67,16 @@ Then turn on AI extraction in the app under Settings. The key lives only in Supa
 
 ### 6. Deploy to GitHub Pages
 
-1. Create an empty GitHub repo named `athlete-os`. Pages on a free GitHub account needs a public repo. The repo holds code only, never your data.
+1. Create an empty GitHub repo named `myOS`. Pages on a free GitHub account needs a public repo. The repo holds code only, never your data.
 2. In the repo, open **Settings → Pages** and set **Source** to **GitHub Actions**.
 3. Push to `main`:
 
    ```sh
-   git remote add origin https://github.com/<you>/athlete-os.git
+   git remote add origin https://github.com/<you>/myOS.git
    git push -u origin HEAD:main
    ```
 
-4. Watch the **Actions** tab. When "Deploy to GitHub Pages" is green, open `https://<you>.github.io/athlete-os/`.
+4. Watch the **Actions** tab. When "Deploy to GitHub Pages" is green, open `https://<you>.github.io/myOS/`.
 
 Every later push to `main` runs the tests and deploys. Open apps then show "New version ready".
 
@@ -130,7 +130,7 @@ After adding, renaming or removing a CSS or JS file, refresh the offline list:
 UPDATE_PRECACHE=1 node --test tests/core/sw-precache.test.js
 ```
 
-A database change is always a new file in `supabase/migrations/`, followed by `db push`. Never edit a migration that has been applied.
+A database change is always a new file in `supabase/migrations/`, followed by `db push --remote`. Never edit a migration that has been applied.
 
 ## Backup and restore
 
@@ -150,7 +150,7 @@ Supabase pauses free projects after about a week without activity. The app keeps
 | "That link was asked for in a different browser" | The link only works in the browser where you typed your email. Copy it there, or request a new one from the browser you are in. |
 | "This app is closed to new accounts" | You are using a different email from your account, or sign-ups were turned off before the first sign-in. |
 | "Sync error" | Tap it to see which entry was refused and why. Fix the entry and retry, or discard that change. Everything else keeps syncing. |
-| "Your database is older than the app" | Run `npx supabase@latest db push`. Nothing was lost; changes are waiting on the device. |
+| "Your database is older than the app" | Run `npx supabase@latest db push --remote`. Nothing was lost; changes are waiting on the device. |
 | "Offline" while online | The project may be paused. Open the Supabase dashboard and resume it. |
 | An old version keeps showing | Tap Reload on "New version ready", or close every Athlete OS tab and open it again. |
 | Data looks wrong on one device | Settings → **Reset** (this device) downloads it again. Unsent changes are kept. |
