@@ -1,4 +1,4 @@
-/** Fitness: workout log, records, weekly count and body measurements (CLAUDE.md §7.6). */
+/** Fitness: the body map, workout log, records, weekly count and body measurements (CLAUDE.md §7.6). */
 import { h } from '../dom.js';
 import { badge, barChart, emptyState, moduleHeader, panel, renderSealed } from '../components/index.js';
 import { goalProgress } from '../goal-progress.js';
@@ -11,6 +11,8 @@ import { KINDS, openWorkoutEditor } from './fitness-editor.js';
 import { bodyPanel } from './fitness-body.js';
 import { stepsPanel } from './fitness-steps.js';
 import { withSource } from './health-source.js';
+import { bodyMapPanel, disposeBodyMap } from './fitness-body-map.js';
+import { muscleLoad } from '../../core/muscles.js';
 import { live } from '../live.js';
 
 const GOAL = 'fitness_mind';
@@ -34,7 +36,7 @@ export async function render(root, { repo, navigate }) {
     styles: ['habits', 'fitness'], load, draw,
     tables: ['workouts', 'workout_sets', 'body_metrics', 'runs', 'step_logs', 'meditation_sessions', 'offers', 'settings', 'goals'],
   });
-  return view.stop;
+  return () => { view.stop(); disposeBodyMap(ui); };
 
   function draw({ sealed, gate, workouts, sets, metrics, runs, steps, progress, today }) {
     if (sealed) {
@@ -59,6 +61,7 @@ export async function render(root, { repo, navigate }) {
           lastWithSets && { label: 'Repeat last workout', icon: 'repeat', kind: 'ghost', onClick: () => { edit({ copyFrom: lastWithSets }); } }],
       }),
       h('div', { class: 'grid-12' },
+        h('div', { class: 'col-12' }, bodyMapPanel({ workouts, sets, today, ui, onLog: () => { edit(); } })),
         h('div', { class: 'col-7 stack stack--lg' }, workoutPanel(), recordPanel()),
         h('div', { class: 'col-5 stack stack--lg' }, weekPanel(), stepsPanel({ steps, today }), bodyPanel({ repo, metrics, today, ui, redraw: () => view.redraw() }))),
     ];
@@ -70,12 +73,20 @@ export async function render(root, { repo, navigate }) {
       return panel({ title: 'Workouts' }, rowList({
         rows: workouts, state: ui, key: 'workouts', redraw: () => view.redraw(),
         toRow: (w) => {
-          const groups = byExercise(setsOf.get(w.id) ?? []);
+          const own = setsOf.get(w.id) ?? [];
+          const groups = byExercise(own);
+          const [name, ...rest] = w.source && w.notes ? w.notes.split('\n') : [KINDS[w.kind] ?? w.kind, ...(w.notes ? [w.notes] : [])];
+          const open = ui.open?.has(w.id);
+          const more = groups.length > 0 && h('button', {
+            type: 'button', class: 'workout-more', 'aria-expanded': String(Boolean(open)), dataset: { focus: `sets-${w.id}` },
+            on: { click: () => { ui.open ??= new Set(); if (!ui.open.delete(w.id)) ui.open.add(w.id); view.redraw(); } },
+          }, `${plural(groups.length, 'exercise')}, ${plural(own.length, 'set')}`, h('span', { class: 'sr-only' }, ` in ${name}, ${dayInText(w.date, today)}`));
           return {
-            title: `${KINDS[w.kind] ?? w.kind}, ${dayInText(w.date, today)}`,
+            title: `${name}, ${dayInText(w.date, today)}`,
             badge: withSource(w, w.duration_min && badge(`${formatNumber(w.duration_min)} min`)),
-            meta: (groups.length > 0 || w.notes) && h('span', { class: 'workout-sets' },
-              groups.map((g) => h('span', null, h('span', { class: 'workout-exercise' }, g.name), ` ${setsText(g.sets)}`)), w.notes && h('span', { class: 'workout-notes' }, w.notes)),
+            meta: h('div', { class: 'workout-sets' }, groups.length > 0 && h('div', { class: 'cluster' }, more, h('span', null, focusOf(w, own))),
+              open && h('ul', { class: 'workout-list' }, groups.map((g) => h('li', null, h('span', { class: 'workout-exercise' }, g.name), h('span', null, setsText(g.sets))))),
+              rest.length > 0 && (open || !groups.length) && h('span', { class: 'workout-notes' }, rest.join('\n'))),
             onEdit: () => edit({ workout: w }), onDelete: () => askDelete(repo, 'workouts', w, 'this workout', 'This removes the workout and its sets from every device.'),
           };
         },
@@ -104,5 +115,9 @@ export async function render(root, { repo, navigate }) {
     }
   }
 }
+
+/** The three muscles a workout trained most. */
+const focusOf = (workout, sets) => muscleLoad([workout], sets, { from: workout.date, to: workout.date, weeks: 1 }).muscles
+  .filter((m) => m.sets >= 1).sort((a, b) => b.sets - a.sets).slice(0, 3).map((m) => m.label).join(', ');
 
 const cell = (main, note) => [h('span', { class: 'record-main' }, main), h('span', { class: 'record-note' }, note)];

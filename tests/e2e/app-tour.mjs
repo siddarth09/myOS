@@ -329,6 +329,46 @@ try {
     await page.synced();
   });
 
+  await check('fitness: the body map shows what was trained, by week and month', { device: DESK }, async ({ page, another }) => {
+    const log = (date, title, exercises, extra = {}) => page.evaluate(async ([d, notes, list, more]) => {
+      const { repo } = await import('./js/db/repo.js');
+      const w = await repo.save('workouts', { date: d, kind: 'gym', duration_min: 70, notes, ...more });
+      for (const [i, [exercise, sets, weight_kg]] of list.entries()) for (let n = 0; n < sets; n++) await repo.save('workout_sets', { workout_id: w.id, exercise, set_no: i * 10 + n + 1, reps: 8, weight_kg });
+    }, [date, title, exercises, extra]);
+    await page.go('fitness');
+    await page.getByRole('heading', { name: 'Nothing lifted yet this week' }).waitFor();
+    await log(day(), 'Leg day', [['Squat (Barbell)', 5, 80], ['Seated Leg Curl (Machine)', 4, 45], ['Cable Crunch', 3, 30]]);
+    await log(day(-40), 'Push', [['Bench Press (Barbell)', 6, 60]]);
+    const map = page.locator('.map-panel');
+    await map.getByText('12 sets in 1 session').waitFor();
+    await map.locator('.spread li', { hasText: 'Chest' }).getByText('0%').first().waitFor();
+    await map.getByRole('button', { name: /^Quads/ }).click();
+    await map.getByText('Squat (Barbell) (5)').waitFor();
+    if (process.env.SHOTS) { await page.waitForTimeout(1200); await page.screenshot({ path: `${process.env.SHOTS}/map-desk.png`, fullPage: true }); }
+    assert.equal(await page.locator('.map-stage--none').count(), 0, 'the browser draws the figure');
+    await map.getByRole('button', { name: 'Front' }).click();
+    // A tap in the middle of the figure finds the muscle there.
+    await map.locator('.holo-canvas').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const box = await map.locator('.holo-canvas').boundingBox();
+    await page.mouse.click(box.x + box.width * 0.47, box.y + box.height * 0.45);
+    await map.locator('.muscle-detail h3').getByText('Abs').waitFor();
+    await map.getByRole('radio', { name: 'Month' }).check({ force: true });
+    await map.getByRole('button', { name: 'Earlier' }).click();
+    const months = (iso) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)); // 40 days back is one or two months ago
+    if (months(day()) - months(day(-40)) === 2) await map.getByRole('button', { name: 'Earlier' }).click();
+    await map.getByText('6 sets in 1 session').waitFor();
+    await page.getByRole('button', { name: /^3 exercises, 12 sets/ }).click();
+    await page.locator('.workout-list').getByText('Seated Leg Curl (Machine)').waitFor();
+    await page.synced();
+    if (process.env.SHOTS) {
+      const phone = await another(PHONE);
+      await phone.go('fitness');
+      await phone.locator('.map-panel').getByText('12 sets in 1 session').waitFor();
+      await phone.waitForTimeout(1500);
+      await phone.screenshot({ path: `${process.env.SHOTS}/map-phone.png`, fullPage: true });
+    }
+  });
+
   await check('money: transactions, CSV import with positive spending, undo', { device: DESK, unlocked: true }, async ({ page, user }) => {
     await page.go('money');
     await page.press('Log expense');

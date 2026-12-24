@@ -8,6 +8,7 @@ const CACHE_VERSION = 'v1';
 // tests/core/sw-precache.test.js keeps this list equal to the files on disk.
 // Rewrite it with: UPDATE_PRECACHE=1 node --test tests/core/sw-precache.test.js
 const PRECACHE = [
+  'assets/body.bin',
   'assets/fonts/inter-latin.woff2',
   'assets/fonts/space-grotesk-latin.woff2',
   'assets/icons/icon-192.png',
@@ -42,6 +43,7 @@ const PRECACHE = [
   'js/core/funnel.js',
   'js/core/gate.js',
   'js/core/money.js',
+  'js/core/muscles.js',
   'js/core/offer-parse-money.js',
   'js/core/offer-parse.js',
   'js/core/plan-ebc-text.js',
@@ -90,6 +92,8 @@ const PRECACHE = [
   'js/ui/day-score.js',
   'js/ui/dom.js',
   'js/ui/goal-progress.js',
+  'js/ui/hologram/hologram.js',
+  'js/ui/hologram/shaders.js',
   'js/ui/live.js',
   'js/ui/meal-slots.js',
   'js/ui/pwa.js',
@@ -115,6 +119,7 @@ const PRECACHE = [
   'js/ui/views/ebc-plan.js',
   'js/ui/views/ebc-trek.js',
   'js/ui/views/ebc.js',
+  'js/ui/views/fitness-body-map.js',
   'js/ui/views/fitness-body.js',
   'js/ui/views/fitness-editor.js',
   'js/ui/views/fitness-stats.js',

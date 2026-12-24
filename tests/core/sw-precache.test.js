@@ -14,7 +14,7 @@ const onDisk = [
   'index.html', 'offline.html', 'manifest.webmanifest',
   ...walk('css').filter((f) => f.endsWith('.css')),
   ...walk('js').filter((f) => f.endsWith('.js')),
-  ...walk('assets').filter((f) => /\.(png|svg|woff2)$/.test(f)),
+  ...walk('assets').filter((f) => /\.(png|svg|woff2|bin)$/.test(f)),
 ].sort();
 
 const LIST = /const PRECACHE = \[\n([\s\S]*?)\];/;
