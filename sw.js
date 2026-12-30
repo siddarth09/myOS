@@ -3,7 +3,7 @@
  * Data is never cached here. IndexedDB holds it, and requests to Supabase pass straight through.
  */
 // The deploy workflow replaces this with the commit hash. Bump it by hand if you host another way.
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 
 // tests/core/sw-precache.test.js keeps this list equal to the files on disk.
 // Rewrite it with: UPDATE_PRECACHE=1 node --test tests/core/sw-precache.test.js

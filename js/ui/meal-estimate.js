@@ -30,8 +30,11 @@ export function mealNumbers(text, known) {
  * A number typed by hand that is far from what the food list says, so a slip like 100 for 1,000 gets caught.
  * @returns {string} empty when the typed numbers look right
  */
-export function offNote(form, numbers) {
-  if (!numbers?.complete || !(numbers.kcal > 0)) return '';
+export function offNote(form) {
+  // Always the food list, never an earlier entry, which may hold the very slip being fixed.
+  const { items, kcal, protein, unknown } = estimateMeal(form.elements.description.value);
+  const numbers = { kcal, protein_g: protein, complete: items.length > 0 && !unknown.length };
+  if (!numbers.complete || !(numbers.kcal > 0)) return '';
   const typed = Number(form.elements.kcal.value);
   if (form.elements.kcal.value === '' || String(numbers.kcal) === form.elements.kcal.value || !(typed >= 0)) return '';
   const ratio = typed / numbers.kcal;
@@ -57,7 +60,7 @@ export function mealEstimator(repo) {
       input.value = filled[name];
       used = true;
     }
-    mount(node, offNote(form, numbers) || (used && numbers ? numbers.note : ''));
+    mount(node, offNote(form) || (used && numbers ? numbers.note : ''));
   };
   const ready = knownMeals(repo).then((rows) => { known = rows; }, () => {});
   return {
