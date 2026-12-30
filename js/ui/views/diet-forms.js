@@ -4,7 +4,7 @@ import { button, dataRow, emptyState, formModal, openModal, toast } from '../com
 import { formatNumber } from '../../util/format.js';
 import { attempt } from '../live.js';
 import { mealEstimator } from '../meal-estimate.js';
-import { slotNow, slotOptions } from '../meal-slots.js';
+import { slotLabel, slotNow, slotOptions } from '../meal-slots.js';
 
 /** Log or edit a meal. Whatever was eaten can be logged; only quick meals are checked against the diet. */
 export function openMeal(repo, { meal, date, slot } = {}) {
@@ -69,16 +69,19 @@ export function openQuickMeal(repo, meal) {
   return formModal({
     title: meal ? `Edit ${meal.name}` : 'New quick meal',
     submitLabel: 'Save quick meal',
-    values: meal ? { ...meal, ingredients: (meal.ingredients ?? []).join(', ') } : { slot: slotNow() },
+    values: meal ? { ...meal, ingredients: (meal.ingredients ?? []).join(', '), daily: (meal.tags ?? []).includes('daily') } : { slot: slotNow() },
     fields: [
       { label: 'Name', name: 'name', required: true, maxlength: 80, wide: true, placeholder: 'Paneer wrap' },
       { label: 'Usual meal', name: 'slot', type: 'select', required: true, options: slotOptions },
       { label: 'Protein', name: 'protein_g', type: 'number', min: 0, suffix: 'g' },
       { label: 'Energy', name: 'kcal', type: 'number', min: 0, suffix: 'kcal' },
       { label: 'Ingredients', name: 'ingredients', type: 'textarea', rows: 2, hint: 'Separate with commas. Eggs, dairy, plants and seafood only.' },
+      { label: 'Every day: a one-tap button on Today and Diet', name: 'daily', type: 'checkbox', wide: true },
     ],
     onSubmit: async (data) => {
-      await repo.save('quick_meals', { ...(meal && { id: meal.id }), ...data, ingredients: toList(data.ingredients) });
+      const { daily, ...rest } = data;
+      const tags = [...new Set([...(meal?.tags ?? []).filter((t) => t !== 'daily'), ...(daily ? ['daily'] : [])])];
+      await repo.save('quick_meals', { ...(meal && { id: meal.id }), ...rest, tags, ingredients: toList(data.ingredients) });
       toast(`${data.name} is ready to quick add.`, { kind: 'ok' });
     },
     onDelete: meal && (() => repo.remove('quick_meals', meal.id)),

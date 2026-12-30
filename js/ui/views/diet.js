@@ -11,6 +11,7 @@ import { openMeal, openQuickMeals, openWater, openWaterLog } from './diet-forms.
 import { knownMeals, mealNumbers } from '../meal-estimate.js';
 import { SLOTS, slotLabel, slotNow } from '../meal-slots.js';
 import { attempt, live } from '../live.js';
+import { dailyMeals, isDaily } from '../daily-meals.js';
 
 const TABLES = ['meals', 'water_logs', 'quick_meals', 'settings', 'goals', 'offers', 'transactions', 'habits', 'habit_checks'];
 const WATER_STEPS = [250, 500, 750];
@@ -57,7 +58,7 @@ export async function render(root, { params, repo, navigate }) {
       }),
       dayNav(day, today),
       h('div', { class: 'grid-12' },
-        h('div', { class: 'col-7 stack stack--lg' }, targets(data, meals), quickAdd(data)),
+        h('div', { class: 'col-7 stack stack--lg' }, dailyMeals({ repo, quick: data.quick, meals, day }), targets(data, meals), quickAdd(data)),
         h('div', { class: 'col-5 stack stack--lg' }, mealList(meals, day), weekPanel(data))),
     ];
 
@@ -97,7 +98,7 @@ export async function render(root, { params, repo, navigate }) {
 
   /** Every chip passes the diet guard first, whatever the stored list says. */
   function quickAdd({ quick, day }) {
-    const allowed = quick.filter((m) => checkFood({ name: m.name, ingredients: m.ingredients }).ok);
+    const allowed = quick.filter((m) => !isDaily(m) && checkFood({ name: m.name, ingredients: m.ingredients }).ok);
     const usual = allowed.filter((m) => m.slot === ui.slot);
     const others = allowed.filter((m) => m.slot !== ui.slot);
     const log = (m) => attempt(async () => {

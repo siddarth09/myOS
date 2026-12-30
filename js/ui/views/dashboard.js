@@ -13,9 +13,10 @@ import { habitRecord } from './habits-stats.js';
 import { careerPanel, habitsPanel, reviewBanner, streaksPanel, trainingPanel } from './dashboard-parts.js';
 import { biggestGain, openBreakdown } from './dashboard-score.js';
 import { live } from '../live.js';
+import { dailyMeals } from '../daily-meals.js';
 import { plural } from '../../util/format.js';
 
-const TABLES = [...SCORE_SOURCES, 'companies', 'treks', 'bikes', 'bike_purchase', 'checklist_items', 'savings_goals', 'savings_contributions', 'transactions', 'daily_scores', 'weekly_reviews'];
+const TABLES = [...SCORE_SOURCES, 'companies', 'treks', 'bikes', 'bike_purchase', 'checklist_items', 'savings_goals', 'savings_contributions', 'transactions', 'daily_scores', 'weekly_reviews', 'quick_meals'];
 const HISTORY_DAYS = 14;
 
 async function load(repo) {
@@ -27,12 +28,13 @@ async function load(repo) {
     repo.list('habits', { orderBy: 'sort' }), repo.list('habit_checks'), trainingOn(repo, today, state),
     repo.list('daily_scores', { from: addDays(today, 1 - HISTORY_DAYS), to: addDays(today, -1), orderBy: 'date' }), repo.list('weekly_reviews'), repo.first('treks'),
   ]);
+  const [quick, meals] = await Promise.all([repo.list('quick_meals', { orderBy: 'name' }), repo.list('meals', { from: today, to: today })]);
   const last = reviews.find((r) => r.week_start === lastWeek);
   const thisWeek = reviews.find((r) => r.week_start === startOfWeek(today));
   let review = null;
   if (isSunday(today)) review = thisWeek?.completed_at ? null : { kind: 'due', week: startOfWeek(today) };
   else if (!last?.completed_at && accountStart(state) <= endOfWeek(lastWeek)) review = { kind: 'open', week: lastWeek };
-  return { today, state, score, progress, action, week, habits, checks, training, history, review, note: last?.next_week, trekStart: trek && trekStartOf(trek) };
+  return { quick, meals, today, state, score, progress, action, week, habits, checks, training, history, review, note: last?.next_week, trekStart: trek && trekStartOf(trek) };
 }
 
 /** Habits on show today, with their streaks. */
@@ -108,6 +110,7 @@ export async function render(root, { repo, navigate }) {
       h('div', { class: 'dash' },
         h('div', { class: 'dash-dial' }, cluster, h('p', { class: 'dash-gain muted small' }, gain ?? 'Full marks. Nothing left to add today.', ' ', h('button', { type: 'button', class: 'text-button', on: { click: breakdown } }, 'See the breakdown'))),
         h('div', { class: 'dash-now stack' },
+          dailyMeals({ repo, quick: data.quick, meals: data.meals, day: today }),
           training.active && trainingPanel({ training, units: state.settings?.units, openLog: openQuickLog, navigate }),
           !state.offer && career,
           habitsPanel({ repo, records, today, hidden, navigate }),

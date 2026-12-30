@@ -61,3 +61,11 @@ test('a meal logged before keeps its numbers', () => {
   assert.equal(knownMeal('3 eggs', known), null);
   assert.equal(knownMeal('', known), null);
 });
+
+test('spellings Sid uses: channa, multigrain bread, mandarins, biryani rice, veg pizza', () => {
+  near(estimateMeal('300 g channa, 8 slices multigrain bread, 3 mandarin, handful grapes').kcal, 1150, 1400);
+  near(estimateMeal('200 g rice + 300 g channa').kcal, 650, 850);
+  assert.deepEqual(labels('300 g biryani rice'), ['biryani']);
+  assert.deepEqual(grams('3 slices cheese veg pizza'), [321]);
+  assert.deepEqual(estimateMeal('coconut chips and coconut water').unknown, []);
+});

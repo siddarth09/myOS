@@ -27,6 +27,19 @@ export function mealNumbers(text, known) {
 }
 
 /**
+ * A number typed by hand that is far from what the food list says, so a slip like 100 for 1,000 gets caught.
+ * @returns {string} empty when the typed numbers look right
+ */
+export function offNote(form, numbers) {
+  if (!numbers?.complete || !(numbers.kcal > 0)) return '';
+  const typed = Number(form.elements.kcal.value);
+  if (form.elements.kcal.value === '' || String(numbers.kcal) === form.elements.kcal.value || !(typed >= 0)) return '';
+  const ratio = typed / numbers.kcal;
+  if (ratio > 0.6 && ratio < 1.6) return '';
+  return `Check the energy: you typed ${formatNumber(typed)} kcal, but this looks like about ${formatNumber(numbers.kcal)} kcal and ${formatNumber(numbers.protein_g)} g protein. Clear the box to use the estimate.`;
+}
+
+/**
  * @param {object} repo
  * @returns {{ node: HTMLElement, on: object, start: (form: HTMLFormElement) => void }} node goes under the description field, on goes on it
  */
@@ -44,12 +57,15 @@ export function mealEstimator(repo) {
       input.value = filled[name];
       used = true;
     }
-    mount(node, used && numbers ? numbers.note : '');
+    mount(node, offNote(form, numbers) || (used && numbers ? numbers.note : ''));
   };
   const ready = knownMeals(repo).then((rows) => { known = rows; }, () => {});
   return {
     node,
     on: { input: (e) => update(e.target.form) },
-    start: (form) => { ready.then(() => { if (form.elements.description.value) update(form); }); },
+    start: (form) => {
+      form.elements.kcal?.addEventListener('input', () => update(form));
+      ready.then(() => { if (form.elements.description.value) update(form); });
+    },
   };
 }
